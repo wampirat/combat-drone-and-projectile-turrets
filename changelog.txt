@@ -1,0 +1,26 @@
+----------------------------------------------------------------------------------------------------
+Version: 1.0.2
+Date: 2026-08-25
+  Balancing:
+    - Set Capsule Launcher crafting time to 15s.
+    - Set Projectile Turret crafting time to 12s.
+    - Set Drone Turret crafting time to 16s and updated recipe to require Advanced Circuits.
+    - Updated Encased Cluster Grenade unlock requirement to Military 4.
+  Misc:
+    - Added changelog
+
+----------------------------------------------------------------------------------------------------
+Version: 1.0.1
+Date: 2026-08-25
+  Misc:
+    - Added mod description
+
+----------------------------------------------------------------------------------------------------
+Version: 1.0.0
+Date: 2026-08-25
+  Features:
+    - Added Handheld Capsule Launcher.
+    - Added Projectile Turret (red) and Combat Drone Turret (black).
+    - Added Sabot casings to adapt grenades, chemical capsules, and combat drones for heavy launcher firing.
+  Locale:
+    - Added English and Polish localizations

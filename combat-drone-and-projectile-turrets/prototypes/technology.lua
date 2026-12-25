@@ -1,5 +1,3 @@
-local ammo = require("prototypes.ammo")
-
 local function add_technology(name, icons, prerequisites, count, time, packs, recipes)
     local ingredients, effects = {}, {}
     for _, pack in ipairs(packs) do ingredients[#ingredients + 1] = {pack, 1} end
@@ -16,14 +14,23 @@ end
 
 add_technology("capsule-launcher", data.raw["gun"]["capsule-launcher"].icons, {"military-science-pack"}, 75, 15,
     {"automation-science-pack", "logistic-science-pack", "military-science-pack"},
-    {"capsule-launcher", "sabot-casing"})
+    {"capsule-launcher", "sabot-casing", "grenade-sabot"})
 add_technology("projectile-turret", data.raw["item"]["projectile-turret"].icons, {"capsule-launcher", "gun-turret"}, 100, 15,
     {"automation-science-pack", "logistic-science-pack", "military-science-pack"},
     {"projectile-turret"})
-add_technology("drone-turret", data.raw["item"]["drone-turret"].icons, {"projectile-turret", "defender", "chemical-science-pack"}, 300, 45,
+add_technology("drone-turret", data.raw["item"]["drone-turret"].icons, {"projectile-turret", "defender", "robotics"}, 300, 45,
     {"automation-science-pack", "logistic-science-pack", "military-science-pack", "chemical-science-pack"},
     {"drone-turret"})
 
-for _, entry in ipairs(ammo) do
-    table.insert(data.raw["technology"][entry.technology].effects, {type = "unlock-recipe", recipe = entry.capsule .. "-sabot"})
+-- Encased ammo of a capsule that a vanilla technology unlocks. It costs the same science packs.
+local function add_ammo_technology(name, capsule_technology, recipes)
+    local packs = {}
+    for _, pack in ipairs(data.raw["technology"][capsule_technology].unit.ingredients) do packs[#packs + 1] = pack[1] end
+    add_technology(name, data.raw["ammo"][recipes[1]].icons, {"capsule-launcher", capsule_technology}, 50, 30, packs, recipes)
 end
+
+add_ammo_technology("encased-capsules", "military-3", {"poison-capsule-sabot", "slowdown-capsule-sabot"})
+add_ammo_technology("encased-cluster-grenade", "military-4", {"cluster-grenade-sabot"})
+add_ammo_technology("encased-defender", "defender", {"defender-capsule-sabot"})
+add_ammo_technology("encased-distractor", "distractor", {"distractor-capsule-sabot"})
+add_ammo_technology("encased-destroyer", "destroyer", {"destroyer-capsule-sabot"})

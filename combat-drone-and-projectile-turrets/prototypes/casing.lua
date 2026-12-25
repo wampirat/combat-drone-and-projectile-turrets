@@ -1,4 +1,4 @@
-local source = data.raw["item"]["iron-plate"]
+local source = data.raw["ammo"]["firearm-magazine"]
 local icons = {{icon = source.icon, icon_size = source.icon_size, tint = {r = 1.0, g = 0.6, b = 0.2, a = 1.0}}}
 
 data:extend{

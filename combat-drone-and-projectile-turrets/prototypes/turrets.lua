@@ -1,4 +1,5 @@
 -- Both turrets are gun turrets that need power and take encased ammo.
+local sounds = require("prototypes.sounds")
 local ANIMATIONS = {"folded_animation", "preparing_animation", "prepared_animation", "attacking_animation", "folding_animation"}
 
 local function add_turret(spec)
@@ -51,7 +52,8 @@ add_turret{
         cooldown = 60,
         projectile_creation_distance = 1,
         range = 25,
-        min_range = 5
+        min_range = 5,
+        sound = sounds.launch
     },
     crafting_time = 12,
     ingredients = {
@@ -80,7 +82,7 @@ add_turret{
         cooldown = 90,
         projectile_creation_distance = 1,
         range = 30,
-        min_range = 0
+        sound = sounds.launch
     },
     crafting_time = 16,
     ingredients = {

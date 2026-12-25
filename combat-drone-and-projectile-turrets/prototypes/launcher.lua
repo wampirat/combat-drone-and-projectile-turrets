@@ -1,3 +1,4 @@
+local sounds = require("prototypes.sounds")
 local source = data.raw["gun"]["rocket-launcher"]
 
 data:extend{
@@ -14,7 +15,8 @@ data:extend{
             cooldown = 30,
             movement_slow_down_factor = 0.1,
             projectile_creation_distance = 0.6,
-            range = 35
+            range = 35,
+            sound = sounds.launch
         }
     },
     {

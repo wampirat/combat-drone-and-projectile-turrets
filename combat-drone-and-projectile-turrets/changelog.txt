@@ -1,4 +1,18 @@
 ---------------------------------------------------------------------------------------------------
+Version: 1.1.0
+Date: 2026-12-25
+  Balancing:
+    - Encased cluster grenades, poison, slowdown, defender, distractor and destroyer capsules have technologies of their own, which need the capsule launcher. Saves that already had them keep them.
+    - Explosives research improves encased grenades as much as thrown ones.
+  Bugfixes:
+    - The combat drone turret technology requires robotics, because the turret is built from flying robot frames.
+    - The turrets and the capsule launcher have a shooting sound.
+    - The icon of encased ammo shows the capsule inside.
+  Locale:
+    - Corrected the Polish texts and used the capsule names of the game.
+  Info:
+    - Requires Factorio 2.1.28.
+---------------------------------------------------------------------------------------------------
 Version: 1.0.3
 Date: 2026-08-25
   Minor Features:

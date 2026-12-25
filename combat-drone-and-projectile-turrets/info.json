@@ -1,9 +1,9 @@
 {
   "name": "combat-drone-and-projectile-turrets",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "title": "Combat Drone And Projectile Turrets",
   "author": "wampir",
   "factorio_version": "2.1",
-  "dependencies": ["base"],
+  "dependencies": ["base >= 2.1.28"],
   "description": "Turrets that hurl grenades, poison capsules, and combat drones directly at approaching biters!"
 }

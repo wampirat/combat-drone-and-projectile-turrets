@@ -1,12 +1,12 @@
 -- Encased ammo: a vanilla capsule in a sabot casing. The capsule and the projectile it throws have the same name.
 local ammo = {
-    {capsule = "grenade", category = "projectile-turret-ammo", speed = 0.4, technology = "capsule-launcher"},
-    {capsule = "cluster-grenade", category = "projectile-turret-ammo", speed = 0.4, technology = "military-4"},
-    {capsule = "poison-capsule", category = "projectile-turret-ammo", speed = 0.4, technology = "military-3"},
-    {capsule = "slowdown-capsule", category = "projectile-turret-ammo", speed = 0.4, technology = "military-3"},
-    {capsule = "defender-capsule", category = "drone-turret-ammo", speed = 0.3, technology = "defender"},
-    {capsule = "distractor-capsule", category = "drone-turret-ammo", speed = 0.3, technology = "distractor"},
-    {capsule = "destroyer-capsule", category = "drone-turret-ammo", speed = 0.3, technology = "destroyer"}
+    {capsule = "grenade", category = "projectile-turret-ammo", speed = 0.4},
+    {capsule = "cluster-grenade", category = "projectile-turret-ammo", speed = 0.4},
+    {capsule = "poison-capsule", category = "projectile-turret-ammo", speed = 0.4},
+    {capsule = "slowdown-capsule", category = "projectile-turret-ammo", speed = 0.4},
+    {capsule = "defender-capsule", category = "drone-turret-ammo", speed = 0.3},
+    {capsule = "distractor-capsule", category = "drone-turret-ammo", speed = 0.3},
+    {capsule = "destroyer-capsule", category = "drone-turret-ammo", speed = 0.3}
 }
 
 for _, entry in ipairs(ammo) do
@@ -15,8 +15,14 @@ for _, entry in ipairs(ammo) do
 
     local icons = table.deepcopy(capsule.icons) or {{icon = capsule.icon, icon_size = capsule.icon_size or 64, shift = {0, 0}}}
     for _, layer in ipairs(table.deepcopy(data.raw["item"]["sabot-casing"].icons)) do
-        layer.shift = {0, 0}
+        layer.scale, layer.shift = 0.25, {8, 8}
         icons[#icons + 1] = layer
+    end
+
+    -- What throwing the capsule does, with its sounds, only faster
+    local action = table.deepcopy(capsule.capsule_action.attack_parameters.ammo_type.action)
+    for _, part in ipairs(action) do
+        if part.action_delivery.type == "projectile" then part.action_delivery.starting_speed = entry.speed end
     end
 
     local item = table.deepcopy(capsule)
@@ -29,12 +35,8 @@ for _, entry in ipairs(ammo) do
     item.order = capsule.order .. "[sabot]"
     item.ammo_category = entry.category
     item.ammo_type = {
-        category = entry.category,
         target_type = "position",
-        action = {
-            type = "direct",
-            action_delivery = {type = "projectile", projectile = entry.capsule, starting_speed = entry.speed}
-        }
+        action = action
     }
 
     data:extend{
@@ -52,5 +54,3 @@ for _, entry in ipairs(ammo) do
         }
     }
 end
-
-return ammo

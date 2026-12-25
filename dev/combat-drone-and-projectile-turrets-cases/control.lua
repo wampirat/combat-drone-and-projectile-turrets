@@ -25,12 +25,12 @@ local function target(x, y, name)
     return biter
 end
 
-local function turret(name, x, ammo, count, unpowered)
-    local entity = put(name, x, 0)
+local function turret(name, x, ammo, count, unpowered, force)
+    local entity = put(name, x, 0, force)
     if not unpowered then
-        local source = put("electric-energy-interface", x - 6, 0)
+        local source = put("electric-energy-interface", x - 6, 0, force)
         source.power_production, source.electric_buffer_size, source.energy = 1e7, 1e9, 1e9
-        put("substation", x - 3, 0)
+        put("substation", x - 3, 0, force)
     end
     entity.get_inventory(INV.turret_ammo).insert{name = ammo, count = count}
     return entity
@@ -61,6 +61,21 @@ for ammo, robot in pairs{["defender-capsule-sabot"] = "defender", ["distractor-c
         local found = surface.find_entities_filtered{name = robot, area = {{x - 70, -70}, {x + 70, 70}}}
         c.most = math.max(c.most or 0, #found)
         if found[1] and game.tick % 60 == 0 then c.track = (c.track or "tiles from the turret:") .. string.format(" %.0f", found[1].position.x - x) end
+    end)
+end
+
+-- Research for explosives must help encased grenades exactly as thrown ones, and not touch poison
+for ammo, expected in pairs{["grenade-sabot"] = 2.45, ["poison-capsule-sabot"] = 1} do
+    case("explosives research changes the damage of " .. ammo .. " as it should", 1500, function(x, c)
+        c.targets = {}
+        for i, force in ipairs{"player", "researched"} do
+            local at = x + (i - 1) * 60 - 30
+            turret("projectile-turret", at, ammo, 1, false, force)
+            c.targets[i] = target(at + 15, 0).unit_number
+        end
+    end, function(c)
+        local without, with = storage.damage[c.targets[1]] or 0, storage.damage[c.targets[2]] or 0
+        check(c.name, without > 0 and math.abs(with / without - expected) < 0.02, without .. " without and " .. with .. " with research")
     end)
 end
 
@@ -140,16 +155,23 @@ local function check_prototypes()
                     for recipe in pairs(made_by[ingredient.name] or {}) do possible = possible or known[recipe] or prototypes.recipe[recipe].enabled end
                     if not possible then missing[#missing + 1] = ingredient.name end
                 end
-                check(effect.recipe .. " can be made when " .. tech.name .. " unlocks it", #missing == 0, table.concat(missing, ", "), effect.recipe == "drone-turret" and "B1" or "B2")
+                check(effect.recipe .. " can be made when " .. tech.name .. " unlocks it", #missing == 0, table.concat(missing, ", "))
+            end
+        end
+    end
+    for name, tech in pairs(prototypes.technology) do
+        if name:find("^encased%-") then check(name .. " needs the capsule launcher", tech.prerequisites["capsule-launcher"] ~= nil) end
+        for _, effect in pairs(tech.effects) do
+            if effect.type == "unlock-recipe" and effect.recipe:find("%-sabot$") and name ~= "recycling" then
+                check(effect.recipe .. " is unlocked by an own technology", name == "capsule-launcher" or name:find("^encased%-") ~= nil, name)
             end
         end
     end
     for name in pairs(prototypes.recipe) do if ours(name) then check(name .. " is unlocked by a technology", unlocked[name] ~= nil) end end
 
-    local force = game.create_force("researched")
-    for name, tech in pairs(force.technologies) do if name:find("^stronger%-explosives") then tech.researched = true end end
+    local force = game.forces["researched"]
     check("explosives research improves encased grenades", force.get_ammo_damage_modifier("projectile-turret-ammo") > 0,
-        "thrown " .. force.get_ammo_damage_modifier("grenade") .. ", encased " .. force.get_ammo_damage_modifier("projectile-turret-ammo"), "B3")
+        "thrown " .. force.get_ammo_damage_modifier("grenade") .. ", encased " .. force.get_ammo_damage_modifier("projectile-turret-ammo"))
     if script.active_mods["recycler"] then
         local recipe = prototypes.recipe["drone-turret-recycling"]
         check("the drone turret can be recycled", recipe ~= nil)
@@ -159,7 +181,9 @@ end
 script.on_init(function()
     surface = game.create_surface("cases", {width = 0, height = 260, default_enable_all_autoplace_controls = false,
         autoplace_settings = {entity = {treat_missing_as_default = false}, decorative = {treat_missing_as_default = false}, tile = {treat_missing_as_default = false, settings = {["dirt-4"] = {}}}}})
-    storage.surface = surface
+    storage.surface, storage.damage = surface, {}
+    local force = game.create_force("researched")
+    for name, tech in pairs(force.technologies) do if name:find("^stronger%-explosives") then tech.researched = true end end
     game.map_settings.enemy_expansion.enabled = false
     for i = 1, #cases do surface.request_to_generate_chunks({i * SPACING, 0}, 3) end
     surface.force_generate_chunk_requests()
@@ -171,6 +195,10 @@ script.on_init(function()
         storage.state[i] = state
     end
 end)
+script.on_event(defines.events.on_entity_damaged, function(event)
+    local id = event.entity.unit_number
+    if id then storage.damage[id] = (storage.damage[id] or 0) + event.original_damage_amount end
+end, {{filter = "type", type = "unit"}})
 script.on_load(function() surface = storage.surface end)
 
 script.on_event(defines.events.on_tick, function(event)

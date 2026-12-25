@@ -53,6 +53,7 @@ add_turret{
         projectile_creation_distance = 1,
         range = 25,
         min_range = 5,
+        lead_target_for_projectile_speed = 0.4,
         sound = sounds.launch
     },
     crafting_time = 12,

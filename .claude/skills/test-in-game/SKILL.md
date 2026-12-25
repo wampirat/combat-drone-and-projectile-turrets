@@ -26,7 +26,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File dev/shoot.ps1
 - A new rule or a fixed bug gets a `case` in `dev/combat-drone-and-projectile-turrets-cases/control.lua`. Cases stand 150 tiles apart and run at the same time.
 - A target stands still with `disabled_by_script = true`; `active` is read only in 2.1.
 - Defenders do nearly nothing to a behemoth biter because of its armour. Use a big spitter to see whether robots attack.
-- Robots leave their target and circle the turret, so look for them over time and not only at the end.
+- Look for robots over time and not only at the end.
 - A character without a player shoots when `shooting_state` is set every tick.
 - For another scene copy `dev/combat-drone-and-projectile-turrets-shots` to your scratchpad and pass it with `-Scene` and `-Ticks`. The folder is named like its mod, it logs `SHOT DONE` some ticks after the last screenshot, and `SHOT FAIL <why>` for whatever went wrong.
 

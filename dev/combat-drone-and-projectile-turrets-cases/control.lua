@@ -56,10 +56,15 @@ for ammo, robot in pairs{["defender-capsule-sabot"] = "defender", ["distractor-c
         c.turret, c.target = turret("drone-turret", x, ammo, 2), target(x + 20, 0, "big-spitter")
     end, function(c)
         check(c.name, (c.most or 0) > 0, (c.most or 0) .. " robots from " .. 2 - ammo_left(c.turret) .. " capsules")
+        check(robot .. " stays near the enemy", c.near and c.near > 0.8 * c.seen, (c.near or 0) .. " of " .. (c.seen or 0) .. " looks")
         check(robot .. " attacks the enemy", not c.target.valid or c.target.health < c.target.max_health, c.track)
     end, function(c, x)
         local found = surface.find_entities_filtered{name = robot, area = {{x - 70, -70}, {x + 70, 70}}}
         c.most = math.max(c.most or 0, #found)
+        for _, r in pairs(found) do
+            c.seen = (c.seen or 0) + 1
+            if r.position.x - x > 10 then c.near = (c.near or 0) + 1 end
+        end
         if found[1] and game.tick % 60 == 0 then c.track = (c.track or "tiles from the turret:") .. string.format(" %.0f", found[1].position.x - x) end
     end)
 end
@@ -89,17 +94,18 @@ end, function(c) check(c.name, ammo_left(c.turret) == 5) end)
 
 case("grenades at the nearest allowed distance do not hurt the turret", 480, function(x, c)
     c.turret, c.target = turret("projectile-turret", x, "grenade-sabot", 5), target(x + 5.6, 0)
-    c.wall = put("stone-wall", x + 4, 3)
+    c.wall, c.tree = put("stone-wall", x + 4, 3), put("tree-01", x + 7, 3, "neutral")
 end, function(c)
-    check(c.name, c.turret.valid and c.turret.health == c.turret.max_health, c.turret.valid and c.turret.health or "destroyed", "B5")
-    info("wall near the target: " .. (c.wall.valid and c.wall.health .. " of " .. c.wall.max_health or "destroyed"))
+    check(c.name, c.turret.valid and c.turret.health == c.turret.max_health, c.turret.valid and c.turret.health or "destroyed")
+    check("grenades do not hurt own walls", c.wall.valid and c.wall.health == c.wall.max_health)
+    check("grenades still hurt trees", not c.tree.valid or c.tree.health < c.tree.max_health)
 end)
 
 case("grenades hit an enemy that runs past", 600, function(x, c)
     c.turret, c.target = turret("projectile-turret", x, "grenade-sabot", 20), put("big-biter", x + 15, -50, "enemy")
     c.target.commandable.set_command{type = defines.command.go_to_location, destination = {x + 15, 60}, distraction = defines.distraction.none}
 end, function(c)
-    check(c.name, c.hit, 20 - ammo_left(c.turret) .. " shots, lowest health " .. (c.lowest or 0), "B6")
+    check(c.name, c.hit, 20 - ammo_left(c.turret) .. " shots, lowest health " .. (c.lowest or 0))
 end, function(c)
     if c.target.valid then
         c.lowest = math.min(c.lowest or math.huge, c.target.health)
@@ -110,10 +116,14 @@ end)
 case("robots do not pile up", 3600, function(x, c)
     c.turret, c.target, c.most = turret("drone-turret", x, "defender-capsule-sabot", 100), target(x + 20, 0), 0
 end, function(c)
-    check(c.name, c.most <= 10, "up to " .. c.most .. " defenders from one turret in a minute, " .. 100 - ammo_left(c.turret) .. " capsules", "B7")
+    check(c.name, c.most >= 8 and c.most <= 12, "up to " .. c.most .. " defenders from one turret in a minute, " .. 100 - ammo_left(c.turret) .. " capsules")
+    check("a turret shoots again when its robots are gone", c.again, c.waited and "waited" or "never waited")
 end, function(c, x)
     c.target.health = c.target.max_health
-    if game.tick % 30 == 0 then c.most = math.max(c.most, #robots(x)) end
+    if game.tick % 30 == 0 then
+        c.most = math.max(c.most, #robots(x))
+        if c.turret.disabled_by_script then c.waited = true elseif c.waited then c.again = true end
+    end
 end)
 
 for _, ammo in ipairs{"grenade-sabot", "defender-capsule-sabot"} do

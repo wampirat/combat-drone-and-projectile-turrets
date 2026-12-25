@@ -1,4 +1,5 @@
--- Encased ammo: a vanilla capsule in a sabot casing. The capsule and the projectile it throws have the same name.
+-- Encased ammo: a vanilla capsule in a sabot casing. The capsule and the projectile it throws have the same name,
+-- and so do the encased ammo and its own copy of that projectile.
 local ammo = {
     {capsule = "grenade", category = "projectile-turret-ammo", speed = 0.4},
     {capsule = "cluster-grenade", category = "projectile-turret-ammo", speed = 0.4},
@@ -8,6 +9,15 @@ local ammo = {
     {capsule = "distractor-capsule", category = "drone-turret-ammo", speed = 0.3},
     {capsule = "destroyer-capsule", category = "drone-turret-ammo", speed = 0.3}
 }
+
+-- Changes the trigger of an own projectile: explosions spare the shooter's side, and the script hears of new robots
+local function adapt(trigger)
+    if type(trigger) ~= "table" then return end
+    if trigger.type == "area" then trigger.force = "not-same" end
+    if trigger.type == "create-entity" and data.raw["combat-robot"][trigger.entity_name] then trigger.trigger_created_entity = true end
+    if trigger.type == "projectile" and trigger.projectile == "grenade" then trigger.projectile = "grenade-sabot" end
+    for _, part in pairs(trigger) do adapt(part) end
+end
 
 for _, entry in ipairs(ammo) do
     local capsule = data.raw["capsule"][entry.capsule]
@@ -19,10 +29,15 @@ for _, entry in ipairs(ammo) do
         icons[#icons + 1] = layer
     end
 
+    local projectile = table.deepcopy(data.raw["projectile"][entry.capsule])
+    projectile.name = name
+    adapt(projectile.action)
+
     -- What throwing the capsule does, with its sounds, only faster
     local action = table.deepcopy(capsule.capsule_action.attack_parameters.ammo_type.action)
     for _, part in ipairs(action) do
-        if part.action_delivery.type == "projectile" then part.action_delivery.starting_speed = entry.speed end
+        local delivery = part.action_delivery
+        if delivery.type == "projectile" then delivery.projectile, delivery.starting_speed = name, entry.speed end
     end
 
     local item = table.deepcopy(capsule)
@@ -40,6 +55,7 @@ for _, entry in ipairs(ammo) do
     }
 
     data:extend{
+        projectile,
         item,
         {
             type = "recipe",

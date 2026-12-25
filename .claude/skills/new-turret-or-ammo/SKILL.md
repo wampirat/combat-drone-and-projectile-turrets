@@ -14,9 +14,9 @@ description: Add a turret, encased ammo or other weapon to Combat Drone And Proj
 
 - Every ingredient of a recipe must be makeable when its technology is done, also the casing. The tests check it.
 - An own ammo category gets no damage research. Add its effects to the technologies that improve the vanilla category (`grenade` for explosives), and `turret-attack` effects for the turret.
-- The dead zone must be larger than the blast radius, or the turret hurts itself.
+- An explosion hurts the turret and walls next to the target, unless its `area` trigger has `force = "not-same"` in an own projectile.
 - A projectile aimed at a position misses running enemies without `lead_target_for_projectile_speed`.
-- Robots with `follows_player` (defender, destroyer) come back to whoever launched them, also to a turret. Distractors stay where they land. The game sets no limit for robots from turrets.
+- Robots with `follows_player` (defender, destroyer) come back to whoever launched them, also to a turret, unless a script clears `combat_robot_owner`. The game sets no limit for robots from turrets; `control.lua` does both.
 - Copy the sounds of a vanilla capsule together with its projectile: they are a second entry of its `action`.
 - Tint layers and copied gun turret parts are placeholders, not final graphics.
 - Published names stay. A rename needs the user's OK and a file in `migrations/`.

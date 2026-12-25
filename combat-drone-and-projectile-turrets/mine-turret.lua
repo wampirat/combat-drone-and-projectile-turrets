@@ -63,7 +63,7 @@ end
 local function work(data, tick)
     local turret = data.turret
     if data.shot or data.target and (not data.target.valid or tick > data.until_tick) then
-        if data.shot and data.target.valid then data.flying = {x = data.target.position.x, y = data.target.position.y, lands = tick + FLIGHT} end
+        if data.shot and data.target.valid then table.insert(data.flying, {x = data.target.position.x, y = data.target.position.y, lands = tick + FLIGHT}) end
         data.shot, data.last_shot = nil, tick
         drop_target(data)
     end
@@ -79,7 +79,8 @@ local function work(data, tick)
 
     local z = zone(turret.position, turret.direction, turret.quality)
     local mines = mines_in(z, turret.surface, turret.force)
-    if data.flying and data.flying.lands > tick then mines[#mines + 1] = data.flying end
+    while data.flying[1] and data.flying[1].lands <= tick do table.remove(data.flying, 1) end
+    for _, mine in pairs(data.flying) do mines[#mines + 1] = mine end
     if #mines >= math.floor(FULL * z.share) then data.full = true
     elseif #mines < math.floor(REFILL_BELOW * z.share) then data.full = false end
     if data.full then return set_status(turret, "mine-turret-full", #mines) end
@@ -94,7 +95,7 @@ local function work(data, tick)
 end
 
 function M.built(turret)
-    storage.mine_turrets[turret.unit_number] = {turret = turret}
+    storage.mine_turrets[turret.unit_number] = {turret = turret, flying = {}} -- flying: mines on their way
 end
 
 function M.shot(shooter)
@@ -112,10 +113,22 @@ function M.update(tick)
     end
 end
 
+-- A mine that has landed is in the rectangle, so it must not count as flying too
+local function arrived(turret, position)
+    local data = turret and turret.valid and turret.unit_number and storage.mine_turrets[turret.unit_number]
+    local nearest, best
+    for i, mine in pairs(data and data.flying or {}) do
+        local distance = (mine.x - position.x) ^ 2 + (mine.y - position.y) ^ 2
+        if not best or distance < best then nearest, best = i, distance end
+    end
+    if nearest then table.remove(data.flying, nearest) end
+end
+
 -- A mine that finds no room where it lands falls on the ground as an item
 function M.landed(event)
     local source, surface = event.source_entity, game.surfaces[event.surface_index]
     local force = source and source.valid and source.force or "player"
+    arrived(source, event.target_position)
     local position = surface.find_non_colliding_position("thrown-land-mine", event.target_position, 2, 0.25)
     if position then surface.create_entity{name = "thrown-land-mine", position = position, force = force, quality = event.quality}
     else surface.spill_item_stack{position = event.target_position, stack = {name = "land-mine", quality = event.quality}, force = force} end

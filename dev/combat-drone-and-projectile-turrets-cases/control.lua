@@ -12,8 +12,8 @@ local function check(name, ok, detail, bug)
 end
 local function info(text) log("CASE INFO " .. text) end
 
-local function put(name, x, y, force)
-    local entity = surface.create_entity{name = name, position = {x, y}, force = force or "player", raise_built = true}
+local function put(name, x, y, force, quality)
+    local entity = surface.create_entity{name = name, position = {x, y}, force = force or "player", quality = quality, raise_built = true}
     if not entity then check("place " .. name, false) end
     return entity
 end
@@ -25,14 +25,14 @@ local function target(x, y, name)
     return biter
 end
 
-local function turret(name, x, ammo, count, unpowered, force)
-    local entity = put(name, x, 0, force)
+local function turret(name, x, ammo, count, unpowered, force, quality)
+    local entity = put(name, x, 0, force, quality)
     if not unpowered then
         local source = put("electric-energy-interface", x - 6, 0, force)
         source.power_production, source.electric_buffer_size, source.energy = 1e7, 1e9, 1e9
         put("substation", x - 3, 0, force)
     end
-    entity.get_inventory(INV.turret_ammo).insert{name = ammo, count = count}
+    entity.get_inventory(INV.turret_ammo).insert{name = ammo, count = count, quality = quality}
     return entity
 end
 local function ammo_left(entity) return entity.get_inventory(INV.turret_ammo).get_item_count() end
@@ -165,6 +165,54 @@ for _, ammo in ipairs{"grenade-sabot", "defender-capsule-sabot"} do
         local left = c.man.get_inventory(INV.character_ammo).get_item_count()
         check(c.name, left < 5, "left " .. left)
     end, function(c) c.man.shooting_state = {state = defines.shooting.shooting_enemies, position = c.target.valid and c.target.position or {0, 0}} end)
+end
+
+-- Better turrets reach farther, and the script must know it. The robots are of the quality of their capsule.
+if script.active_mods["quality"] then
+    case("legendary projectile turret reaches farther", 480, function(x, c)
+        c.turret, c.target = turret("projectile-turret", x, "grenade-sabot", 5, false, "player", "legendary"), target(x + 32, 0)
+    end, function(c)
+        check(c.name, ammo_left(c.turret) < 5 and c.target.health < c.target.max_health, "health " .. c.target.health)
+        info("a legendary encased grenade does " .. (storage.damage[c.target.unit_number] or 0) .. " in " .. 5 - ammo_left(c.turret) .. " shots")
+    end)
+    case("legendary drone turret hunts farther", 900, function(x, c)
+        c.turret, c.target = turret("drone-turret", x, "destroyer-capsule-sabot", 2, false, "player", "legendary"), target(x + 40, 0)
+    end, function(c)
+        check(c.name, c.near, c.quality)
+    end, function(c, x)
+        c.target.health = c.target.max_health
+        for _, r in pairs(robots(x)) do
+            c.quality = r.quality.name
+            if math.abs(r.position.x - x - 40) < 10 then c.near = true end
+        end
+    end)
+end
+
+-- On a space platform. Destroyers do not hurt asteroids, in the vanilla game either.
+if script.active_mods["space-age"] then
+    for name, ammo in pairs{["projectile-turret"] = "grenade-sabot", ["drone-turret"] = "defender-capsule-sabot"} do
+        case("space platform: " .. name .. " shoots at asteroids", 900, function(x, c)
+            local platform = game.forces.player.create_space_platform{name = name, planet = "nauvis", starter_pack = "space-platform-starter-pack"}
+            platform.apply_starter_pack()
+            local ground = surface
+            surface = platform.surface
+            local tiles = {}
+            for tx = -12, 12 do for ty = -12, 12 do tiles[#tiles + 1] = {name = "space-platform-foundation", position = {tx, ty}} end end
+            surface.set_tiles(tiles)
+            for _, e in pairs(surface.find_entities_filtered{area = {{-12, -12}, {12, 12}}, type = {"space-platform-hub"}, invert = true}) do e.destroy() end
+            c.surface = surface
+            c.turret = surface.create_entity{name = name, position = {9, 0}, force = "player"}
+            local source = put("electric-energy-interface", 9, 5)
+            source.power_production, source.electric_buffer_size, source.energy = 1e7, 1e9, 1e9
+            put("substation", 9, 8)
+            c.turret.get_inventory(INV.turret_ammo).insert{name = ammo, count = 10}
+            c.target = surface.create_entity{name = "small-metallic-asteroid", position = {24, 0}, force = "enemy"}
+            surface = ground
+        end, function(c)
+            check(c.name, ammo_left(c.turret) < 10 and (not c.target.valid or c.target.health < c.target.max_health),
+                10 - ammo_left(c.turret) .. " shots, asteroid " .. (c.target.valid and c.target.health .. " of " .. c.target.max_health or "destroyed"))
+        end)
+    end
 end
 
 -- Rules that need no fight

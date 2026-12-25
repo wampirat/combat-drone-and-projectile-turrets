@@ -1,0 +1,11 @@
+{
+  "factorio.versions": [
+    {
+      "name": "Steam",
+      "factorioPath": "D:/SteamLibrary/steamapps/common/Factorio/bin/x64/factorio.exe"
+    }
+  ],
+  "factorio.package.zipLocation": "outside",
+  "files.exclude": { ".factorio-test": true, ".factorio-dev": true },
+  "files.associations": { "*.cfg": "factorio-locale", "changelog.txt": "factorio-changelog" }
+}

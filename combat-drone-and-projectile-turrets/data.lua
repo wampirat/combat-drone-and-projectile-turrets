@@ -1,0 +1,5 @@
+require("prototypes.casing")
+require("prototypes.ammo")
+require("prototypes.launcher")
+require("prototypes.turrets")
+require("prototypes.technology")

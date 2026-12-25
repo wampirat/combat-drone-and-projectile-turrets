@@ -1,0 +1,58 @@
+---------------------------------------------------------------------------------------------------
+Version: 1.1.0
+Date: 2026-12-25
+  Major Features:
+    - Mine turret: faces one of 8 directions and keeps a rectangle in front of it filled with land mines, 15 to 23 tiles away and 20 tiles wide. It throws when fewer than 12 mines are left there and stops at 20. Mines that the player or other turrets laid count too. Thrown mines leave no ghosts when they explode.
+    - Encased land mines, for mine turrets and the capsule launcher.
+  Balancing:
+    - Encased cluster grenades, poison, slowdown, defender, distractor and destroyer capsules have technologies of their own, which need the capsule launcher. Saves that already had them keep them.
+    - Explosives research improves encased grenades as much as thrown ones.
+    - Projectile turrets lead running targets.
+    - Robots of a combat drone turret hunt enemies in the range of the turret and return to it when there are none. A turret waits while 10 of its robots are in the field. Four new technologies raise this limit by 5 each.
+  Graphics:
+    - The turrets have their own look, with the colour of the player, a raising animation, recoil and wrecks.
+    - The casing of encased ammo falls off in flight.
+    - New icons and technology pictures.
+  Features:
+    - Support for the Quality mod, with or without Space Age: the robots of better combat drone turrets hunt in the longer range of their turret.
+    - Optional support for Space Age: the turrets freeze on Aquilo like the turrets of the game, need the same heating and show frost.
+    - Startup setting that makes encased grenades spare own buildings. By default they hurt them, as before.
+  Bugfixes:
+    - The combat drone turret technology requires robotics, because the turret is built from flying robot frames.
+    - The turrets and the capsule launcher have a shooting sound.
+    - The icon of encased ammo shows the capsule inside.
+  Locale:
+    - Corrected the Polish texts and used the capsule names of the game.
+  Info:
+    - The mod is now called Sabot Turrets. Saves and updates work as before.
+    - Requires Factorio 2.1.28.
+    - The graphics are in a mod of their own, which the game downloads together with this one.
+---------------------------------------------------------------------------------------------------
+Version: 1.0.3
+Date: 2026-08-25
+  Minor Features:
+    - Fixed changelog format
+---------------------------------------------------------------------------------------------------
+Version: 1.0.2
+Date: 2026-08-25
+  Balancing:
+    - Set Capsule Launcher crafting time to 15s.
+    - Set Projectile Turret crafting time to 12s.
+    - Set Drone Turret crafting time to 16s and updated recipe to require Advanced Circuits.
+    - Updated Encased Cluster Grenade unlock requirement to Military 4.
+  Minor Features:
+    - Added changelog
+---------------------------------------------------------------------------------------------------
+Version: 1.0.1
+Date: 2026-08-25
+  Minor Features:
+    - Added mod description
+---------------------------------------------------------------------------------------------------
+Version: 1.0.0
+Date: 2026-08-25
+  Features:
+    - Added Handheld Capsule Launcher.
+    - Added Projectile Turret (red) and Combat Drone Turret (black).
+    - Added Sabot casings to adapt grenades, chemical capsules, and combat drones for heavy launcher firing.
+  Locale:
+    - Added English and Polish localizations

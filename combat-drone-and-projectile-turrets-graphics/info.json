@@ -1,0 +1,11 @@
+{
+  "name": "combat-drone-and-projectile-turrets-graphics",
+  "version": "1.0.0",
+  "title": "Sabot Turrets: Graphics",
+  "author": "wampir",
+  "factorio_version": "2.1",
+  "dependencies": [
+    "base >= 2.1.28"
+  ],
+  "description": "Graphics for Sabot Turrets. Does nothing on its own."
+}

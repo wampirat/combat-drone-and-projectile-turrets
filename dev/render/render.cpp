@@ -162,18 +162,24 @@ static RGBA shade(const Shot& w, float sx, float sy, RGBA& mask) {
     default: alb = {.004f, .004f, .004f}; bare = alb; spec = 0;
   }
   if (h.m == TEAM && w.item) alb = mix({.60f, .27f, .03f}, {.38f, .16f, .02f}, grime);
+  if (h.m == PAINT && w.item && itemKind == 6) alb = mix({.80f, .25f, .012f}, {.50f, .14f, .01f}, grime);
   float chip = sstep(.57f, .76f, edge * .55f + fine * .62f) * .85f;
   alb = mix(alb, bare, chip);
   float rust = h.m == GLASS || h.m == FLUID || h.m == HOLE || h.m == RUBBER ? 0 : sstep(.47f, .61f, fbm(m * .27f + V{30, 5, 9})) * (paint ? .78f : .6f);
-  if (w.item) rust *= .4f;  // cleaner, an icon is small
+  bool worn = w.item && itemKind == 6;  // it lies outside
+  if (worn) rust = sstep(h.m == PAINT ? .56f : paint ? .50f : .42f, h.m == PAINT ? .66f : .60f, fbm(m * .30f + V{30, 5, 9}) + .16f * edge) * .8f;
+  else if (w.item) rust *= .4f;  // cleaner, an icon is small
   alb = mix(alb, mix({.21f, .080f, .024f}, {.095f, .040f, .017f}, tiny), rust); spec *= 1 - rust * .7f;
   alb = alb * (((h.of ? .34f : .62f) + 1.05f * grime) * (.70f + .6f * tiny));
   alb = mix(alb, {.026f, .021f, .017f}, (1 - ao) * .75f);
   alb = mix(alb, {.10f, .072f, .045f}, (1 - sstep(4, 26, p.z)) * .32f * fine * (h.of ? 0 : 1));  // mud on the feet
+  if (worn && paint) spec *= .15f;  // dull paint
+  if (worn) alb = mix(alb, {.060f, .046f, .032f}, sstep(.42f, .62f, fbm(m * .2f + V{4, 40, 2})) * .4f);  // dirt
   const V F = norm({.35f, .75f, .55f}), C{0, K, K};
   float dif = cl(dot(n, L)) * sh, fil = cl(dot(n, F)), sky = .5f + .5f * n.z;
   float sp = powf(cl(dot(n, norm(L + C))), gloss) * sh, rim = powf(cl(1 - dot(n, C)), 3) * cl(n.z);
   V light = V{2.75f, 2.6f, 2.35f} * dif + V{.46f, .45f, .46f} * (fil * (.25f + .75f * ao)) + V{.24f, .27f, .33f} * (sky * ao * ao);
+  if (worn) light = V{3.3f, 3.1f, 2.75f} * dif + V{.13f, .13f, .15f} * (fil * (.25f + .75f * ao)) + V{.11f, .13f, .18f} * (sky * ao * ao);  // small, so it needs harder light
   V sc = metal > 0 ? mix({1, 1, 1}, alb * 2.4f, .4f) : V{1, 1, 1};
   V lit = alb * light + sc * (sp * spec * 1.5f + rim * .10f * ao);
   lit = lit * (h.of ? V{1.18f, 1.10f, 1.0f} : V{1.75f, 1.52f, 1.26f});  // the game shows sprites darker and greyer, most of all near the ground

@@ -2,7 +2,7 @@
 Usage: python pack_items.py <items dir> <mod dir>"""
 import os
 import sys
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageFilter
 
 items, mod = sys.argv[1:3]
 TECHNOLOGY = {"capsule-launcher": "capsule-launcher", "projectile-turret": "projectile-turret", "drone-turret": "drone-turret",
@@ -10,7 +10,7 @@ TECHNOLOGY = {"capsule-launcher": "capsule-launcher", "projectile-turret": "proj
               "poison-capsule-sabot": "encased-capsules", "cluster-grenade-sabot": "encased-cluster-grenade",
               "defender-capsule-sabot": "encased-defender", "distractor-capsule-sabot": "encased-distractor",
               "destroyer-capsule-sabot": "encased-destroyer"}
-for folder in "icons", "technology", "particle":
+for folder in "icons", "technology", "particle", "entity/thrown-land-mine":
     os.makedirs(os.path.join(mod, "graphics", folder), exist_ok=True)
 
 
@@ -46,6 +46,22 @@ for file in sorted(os.listdir(items)):
         sheet.paste(im.crop((96, 96, 160, 160)), (0, 0))
         sheet.save(os.path.join(mod, "graphics", "particle", "sabot-closed.png"), optimize=True)
         continue
+    if name in ("mine", "mine-set"):
+        # On the ground, as large as the mine of the game, with a soft dark contact below it and a shadow to the east
+        lying = im.convert("RGBa").resize((88, 88), Image.LANCZOS).convert("RGBA").crop((13, 13, 77, 77)).filter(ImageFilter.UnsharpMask(.8, 60, 0))
+        contact, shadow = Image.new("L", (64, 64)), Image.new("L", (64, 64))
+        contact.paste(lying.getchannel("A"), (1, 2))
+        for step in range(1, 7 if name == "mine" else 5):
+            shadow.paste(255, (step, step // 3), lying.getchannel("A"))
+        cell = Image.new("RGBA", (64, 64), (12, 9, 6, 0))
+        contact = contact.filter(ImageFilter.GaussianBlur(2.2)).point(lambda v: int(v * .62))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(.8)).point(lambda v: int(v * .55))
+        cell.putalpha(ImageChops.lighter(contact, shadow))
+        cell.alpha_composite(lying)
+        cell.save(os.path.join(mod, "graphics", "entity", "thrown-land-mine", name + ".png"), optimize=True)
+        if name == "mine-set":
+            continue
+        name = "thrown-land-mine"
     icon = fit(im, 64, 2).filter(ImageFilter.UnsharpMask(.8, 60, 0))
     icon.save(os.path.join(mod, "graphics", "icons", name + ".png"), optimize=True)
     if name in TECHNOLOGY:

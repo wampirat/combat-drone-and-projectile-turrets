@@ -1,7 +1,7 @@
 // The models of items, for icons and for the halves of the sabot that fall off. Included by render.cpp.
 // They lie around the origin, the long axis is u. itemColour: colour of the load.
 static V itemColour{.3f, .3f, .3f};
-static int itemKind = 0;  // 0 nothing, 1 grenade, 2 cluster grenade, 3 capsule with a fluid, 4 capsule with a robot, 5 land mine
+static int itemKind = 0;  // 0 nothing, 1 grenade, 2 cluster grenade, 3 capsule with a fluid, 4 capsule with a robot, 5 land mine, 6 mine on the ground
 
 // One half of the casing: a split tube with a pointed nose and a brass band. side: 1 upper, -1 lower half, gap: how far it is open
 static void sabotHalf(H& h, V p, float side, float gap) {
@@ -45,6 +45,28 @@ static void load(H& h, V p) {
     h.add(caps({p.x, r * cosf(q), r * sinf(q)}, {12.5f, 12, 0}, {14, 12, 0}, 1.5f), METAL);
   }
 }
+// A mine that a turret throws, as it lies on the ground: a flat three-sided pyramid, so that nobody takes it for the round mine of the game. armed: dug in
+static V around(V p, int n, float shift) {  // the same for n directions, x points outwards
+  float step = 2 * PI / n, r = hypotf(p.x, p.y), q = atan2f(p.y, p.x) - shift; q -= step * roundf(q / step);
+  return {r * cosf(q), r * sinf(q), p.z};
+}
+static void groundMine(H& h, V p, bool armed) {
+  if (armed) p.z += 2.5f;
+  h.cur = p;
+  V s = around(p, 3, PI / 2 + PI / 3), c = around(p, 3, PI / 2), i = around(p, 6, 0); float r = hypotf(p.x, p.y);  // s: to a side, c: to a corner
+  float slope = s.x * .78f + p.z * .626f, seam = fabsf(c.x - 13.2f);
+  h.add(max(max(s.x - 13.4f, slope - 11.6f + .7f * (1 - sstep(.3f, 1, seam))), fabsf(p.z - 5.5f) - 5.5f), LOAD);
+  h.add(max(max(s.x - 13.9f, slope - 12.1f), max(fabsf(p.z - 5) - 5, 14 - c.x)) * .9f, PAINT);  // the corners
+  h.add(max(max(s.x - 14.8f, 12 - s.x), fabsf(p.z - 1.4f) - 1.3f), IRON);  // foot plate
+  h.add(max(hypotf(c.x - 18.5f, c.y) - 1.3f, fabsf(p.z - 2) - 3), METAL);  // bolts
+  h.add(max(i.x - 7.4f, fabsf(p.z - 10.6f) - .9f), DARK);
+  h.add(max(max(i.x - 6.4f, i.x * .6f + p.z * .8f - 13.8f), fabsf(p.z - 12) - 2.6f), METAL);
+  h.add(max(max(r - 3.2f, 2 - r), fabsf(p.z - 14.4f) - .7f), DARK);
+  h.add(max(r - 2, fabsf(p.z - 14.8f) - 1.2f), BRASS);
+  h.d = max(h.d, armed ? 2.5f - p.z : -p.z);  // nothing below the ground
+}
+static void mineSafe(H& h, V p, int) { groundMine(h, p, false); }
+static void mineSet(H& h, V p, int) { groundMine(h, p, true); }
 static V turned(V p, float yaw, float pitch, float roll) {
   float s = sinf(yaw), c = cosf(yaw); p = {p.x * c + p.y * s, p.y * c - p.x * s, p.z};
   s = sinf(pitch); c = cosf(pitch); p = {p.x * c + p.z * s, p.y, p.z * c - p.x * s};
@@ -91,4 +113,5 @@ static const Item ITEMS[] = {
   {"poison-capsule-sabot", ammoItem, 1, 3, {.02f, .30f, .62f}, 1}, {"slowdown-capsule-sabot", ammoItem, 1, 3, {.70f, .33f, .01f}, 1},
   {"defender-capsule-sabot", ammoItem, 1, 4, {.05f, .20f, .40f}, 1}, {"distractor-capsule-sabot", ammoItem, 1, 4, {.27f, .38f, .02f}, 1},
   {"destroyer-capsule-sabot", ammoItem, 1, 4, {.45f, .035f, .015f}, 1}, {"land-mine-sabot", ammoItem, 1, 5, {.10f, .15f, .06f}, 1},
+  {"mine", mineSafe, 1, 6, {.165f, .165f, .062f}, 1}, {"mine-set", mineSet, 1, 6, {.165f, .165f, .062f}, 1},
 };

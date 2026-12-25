@@ -43,7 +43,7 @@ None known. B1 to B12 are fixed in 1.1.0.
    - Speed, `dev/perf.ps1` with 200 turrets of a kind: before this work, mine turrets with full fields took 6.3 ms of script per tick and 141 ms in the slowest one. Slow ticks matter more than the average, so work is spread: at most 4 mine turrets count their mines in a tick, 10 new robots join their squads, 30 casings open, and squads and frost take turns. The rest of the time of shooting turrets is particles and explosions of the game.
    - A turret that is still attacking shoots at a new target without turning to it. So the target goes away with the shot and the next one comes 30 ticks later (`REST`, longer than the cooldown of 20). That makes a shot in about 70 ticks. The attack lasts as long as its animation and the shot comes at its end, so the recoil is the `ending_attack_animation`.
    - The arc that the game shows while placing ends at the far corners of the rectangle; the exact rectangle is drawn while the turret or its ghost is selected.
-   - Thrown mines are `thrown-land-mine`: no ghosts, not in blueprints. A mine without room where it lands falls as an item.
+   - Thrown mines are `thrown-land-mine`: no ghosts, not in blueprints. Their look differs from the mine of the game by the silhouette: a three-sided pyramid with orange corners, hard light and a shadow, chosen by the user. Two round drafts were turned down as too clean and too similar. A mine without room where it lands falls as an item.
    - A placed turret cannot be turned, the same as the railgun turret of the game.
    - Freezing: the heating (50 kW) is copied from the gun turret, so the mod loads after Space Age. The game draws frost on the base; `frost.lua` draws it on the head, because the game has no turning frost.
 

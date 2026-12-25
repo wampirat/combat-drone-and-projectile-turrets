@@ -1,0 +1,9 @@
+{
+  "name": "combat-drone-and-projectile-turrets-perf",
+  "version": "0.0.1",
+  "title": "Combat turrets performance",
+  "author": "wampir",
+  "factorio_version": "2.1",
+  "dependencies": ["base >= 2.1.28", "combat-drone-and-projectile-turrets", "? space-age"],
+  "description": "Development only. Rows of turrets for dev/perf.ps1. Not part of the released mod."
+}

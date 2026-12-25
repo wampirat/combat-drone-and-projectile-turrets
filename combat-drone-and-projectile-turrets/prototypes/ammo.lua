@@ -132,10 +132,15 @@ for _, entry in ipairs(ammo) do
 end
 
 -- Land mines are no capsules. Whoever shoots them, control.lua places the mine where it lands.
+-- It looks different from a mine laid by hand, because it leaves no ghost and mine turrets count only thrown ones.
+local graphics = "__combat-drone-and-projectile-turrets-graphics__/graphics/"
 local mine = table.deepcopy(data.raw["land-mine"]["land-mine"])
 mine.name = "thrown-land-mine"
-mine.localised_name = {"entity-name.land-mine"}
 mine.localised_description = {"entity-description.land-mine"}
+mine.icon = graphics .. "icons/thrown-land-mine.png"
+mine.icon_size = 64
+mine.picture_safe.filename = graphics .. "entity/thrown-land-mine/mine.png"
+mine.picture_set.filename = graphics .. "entity/thrown-land-mine/mine-set.png"
 mine.create_ghost_on_death = false
 mine.hidden_in_factoriopedia = true
 table.insert(mine.flags, "not-blueprintable")

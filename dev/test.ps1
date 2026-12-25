@@ -64,7 +64,7 @@ $runs = @(foreach ($v in $(if ($Variant -eq 'all') { 'base', 'quality', 'space-a
 foreach ($r in $runs) { Start-Factorio $r "--create `"$($r.Dir)\test.zip`"" 'create.log' }
 Wait-Factorio $runs
 $ok = @($runs | Where-Object { -not $_.Failed })
-foreach ($r in $ok) { $r.First = $r.Log; Start-Factorio $r "--benchmark `"$($r.Dir)\test.zip`" --benchmark-ticks 3610 --benchmark-runs 1" 'run.log' }
+foreach ($r in $ok) { $r.First = $r.Log; Start-Factorio $r "--benchmark `"$($r.Dir)\test.zip`" --benchmark-ticks 4110 --benchmark-runs 1" 'run.log' }
 Wait-Factorio $ok
 
 $known = 0

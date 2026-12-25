@@ -23,17 +23,22 @@ local function look(turret)
     return turret.name .. (folded and "-frost-folded" or "-frost-raised")
 end
 
-function M.update()
+-- Each turret every 30 ticks, a part of them in each tick
+function M.update(tick)
     for id, data in pairs(storage.frost) do
         local turret = data.turret
-        if not turret.valid then storage.frost[id] = nil
+        if (tick + id) % 30 ~= 0 then -- not its turn
+        elseif not turret.valid then storage.frost[id] = nil
         else
-            local key = turret.frozen and look(turret) .. turret.orientation or nil
-            if key ~= data.key then
-                if data.picture then data.picture.destroy() end
-                data.key, data.picture = key, key and rendering.draw_animation{
+            -- A frozen head does not move, so its picture stays the same until it thaws
+            local frozen = turret.frozen
+            if frozen and not data.picture then
+                data.picture = rendering.draw_animation{
                     animation = look(turret), orientation = turret.orientation, animation_speed = 0, target = turret, surface = turret.surface, render_layer = "object"
                 }
+            elseif data.picture and not frozen then
+                data.picture.destroy()
+                data.picture = nil
             end
         end
     end

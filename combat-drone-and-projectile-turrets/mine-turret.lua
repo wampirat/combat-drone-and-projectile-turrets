@@ -157,9 +157,37 @@ function M.built(turret)
     storage.mine_turrets[turret.unit_number] = {turret = turret, flying = {}, next = game.tick + 5 * math.random(0, 11)}
 end
 
-function M.rotated(turret)
-    local data = storage.mine_turrets[turret.unit_number]
-    if data then data.next = 0 end
+-- The game does not turn turrets that stand, and a script can turn them to 4 directions only. So the turret is replaced by one that
+-- faces the next of the 8 directions. The game hands over ammo, wires and settings, the rest is done here. Returns the new turret.
+function M.rotate(turret, reverse)
+    local old = storage.mine_turrets[turret.unit_number] or {}
+    local direction = (turret.direction + (reverse and -2 or 2)) % 16
+    if turret.type == "entity-ghost" then
+        return turret.surface.create_entity{name = "entity-ghost", inner_name = turret.ghost_name, position = turret.position, direction = direction,
+            force = turret.force, quality = turret.quality, tags = turret.tags, fast_replace = true, spill = false}
+    end
+    local kept = {}
+    for _, key in pairs{"health", "energy", "kills", "damage_dealt", "last_user"} do kept[key] = turret[key] end
+    local marked, proxy = turret.to_be_deconstructed(), turret.item_request_proxy
+    local wanted = proxy and proxy.insert_plan
+    local new = turret.surface.create_entity{name = turret.name, position = turret.position, direction = direction, force = turret.force,
+        quality = turret.quality, fast_replace = true, spill = false, create_build_effect_smoke = false, raise_built = true}
+    if not new then return end
+    for key, value in pairs(kept) do new[key] = value end
+    if wanted and #wanted > 0 and not new.item_request_proxy then
+        new.surface.create_entity{name = "item-request-proxy", position = new.position, force = new.force, target = new, modules = wanted}
+    end
+    if marked then new.order_deconstruction(new.force) end
+    -- Mines in the air come down in the old rectangle, and landed() needs to know whose they are
+    storage.stray_mines = storage.stray_mines or {}
+    for _, mine in pairs(old.flying or {}) do
+        mine.force = new.force
+        table.insert(storage.stray_mines, mine)
+    end
+    drop_target(old)
+    local data = storage.mine_turrets[new.unit_number]
+    data.last_shot, data.next = old.last_shot, 0
+    return new
 end
 
 -- A turret that is awake sometimes shoots at the target of its neighbour. That mine is on its way too
@@ -201,10 +229,23 @@ local function arrived(turret, position)
     if nearest then table.remove(data.flying, nearest) end
 end
 
+-- The force of a mine whose turret has been turned since the shot
+local function stray_force(position)
+    local force
+    for i = #(storage.stray_mines or {}), 1, -1 do
+        local mine = storage.stray_mines[i]
+        if not force and (mine.x - position.x) ^ 2 + (mine.y - position.y) ^ 2 < 1 then
+            force = mine.force.valid and mine.force
+            table.remove(storage.stray_mines, i)
+        elseif mine.lands < game.tick then table.remove(storage.stray_mines, i) end
+    end
+    return force or nil
+end
+
 -- A mine that finds no room where it lands falls on the ground as an item
 function M.landed(event)
     local source, surface = event.source_entity, game.surfaces[event.surface_index]
-    local force = source and source.valid and source.force or "player"
+    local force = source and source.valid and source.force or stray_force(event.target_position) or "player"
     arrived(source, event.target_position)
     local position = surface.find_non_colliding_position("thrown-land-mine", event.target_position, 2, 0.25)
     if position then surface.create_entity{name = "thrown-land-mine", position = position, force = force, quality = event.quality}

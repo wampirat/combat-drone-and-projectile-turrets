@@ -159,8 +159,23 @@ end)
 
 local function show_zone(event) mine_turret.show(game.get_player(event.player_index)) end
 script.on_event(defines.events.on_selected_entity_changed, show_zone)
-script.on_event(defines.events.on_player_rotated_entity, function(event)
-    if event.entity.name == "mine-turret" then mine_turret.rotated(event.entity) end
-    show_zone(event)
-end)
+
+-- The keys that rotate things in the game turn a mine turret by 45 degrees
+local function rotate(event)
+    local player = game.get_player(event.player_index)
+    local turret = player.selected
+    if not turret or (turret.type == "entity-ghost" and turret.ghost_name or turret.name) ~= "mine-turret" then return end
+    if not player.is_cursor_empty() or turret.force ~= player.force or not player.permission_group.allows_action(defines.input_action.rotate_entity) then return end
+    if player.controller_type == defines.controllers.character and not player.can_reach_entity(turret) then return end
+    local position = turret.position
+    turret = mine_turret.rotate(turret, event.input_name == "mine-turret-reverse-rotate")
+    if not turret then return end
+    player.selected = turret
+    mine_turret.show(player)
+    player.play_sound{path = "entity-rotated/gun-turret", position = position}
+end
+script.on_event({"mine-turret-rotate", "mine-turret-reverse-rotate"}, rotate)
+
+-- For other mods and the tests. The turret that was passed is gone afterwards, the new one is returned
+remote.add_interface("combat-drone-and-projectile-turrets", {rotate_mine_turret = function(turret, reverse) return mine_turret.rotate(turret, reverse) end})
 script.on_event(defines.events.on_object_destroyed, function(event) mine_turret.mine_gone(event.registration_number) end)

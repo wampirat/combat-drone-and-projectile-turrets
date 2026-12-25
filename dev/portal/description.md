@@ -4,7 +4,7 @@ Grenades, capsules, combat robots and land mines are strong, but throwing them b
 
 - **Projectile turret:** fires encased grenades, cluster grenades, poison and slowdown capsules, one per second. Range 5 to 25 tiles, so it cannot hit what stands right in front of it. It leads running targets.
 - **Combat drone turret:** launches encased defenders, distractors and destroyers. Range 30. Defenders and destroyers hunt the enemies within the range of their turret and return when there are none.
-- **Mine turret:** keeps a minefield in front of it full. It faces one of 8 directions and throws land mines into a rectangle 15 to 23 tiles away and 20 tiles wide. With fewer than 12 mines left there it refills to 20. Mines of neighbouring turrets count too, mines laid by hand do not, and thrown mines leave no ghosts. They are three-sided, so you can tell them apart. Select the turret to see the rectangle.
+- **Mine turret:** keeps a minefield in front of it full. It faces one of 8 directions, the rotate key (R) turns it even when it is built, and it throws land mines into a rectangle 15 to 23 tiles away and 20 tiles wide. With fewer than 12 mines left there it refills to 20. Mines of neighbouring turrets count too, mines laid by hand do not, and thrown mines leave no ghosts. They are three-sided, so you can tell them apart. Select the turret to see the rectangle.
 
 All of them need power and take ammo from inserters.
 

@@ -34,7 +34,7 @@ function Wait-Factorio($s) {
 $scenes = @(foreach ($t in 'gun-turret', 'projectile-turret', 'drone-turret', 'mine-turret') {
     @{ Turret = $t; State = 'idle'; From = 300; To = 1200 }
     if ($t -eq 'mine-turret') { @{ Turret = $t; State = 'busy'; From = 100; To = 500 } } else { @{ Turret = $t; State = 'busy'; From = 900; To = 1500 } }
-}) + @(foreach ($t in 'gun-turret', 'projectile-turret') { @{ Turret = $t; State = 'frozen'; From = 300; To = 900 } })
+}) + @(@{ Turret = 'mine-turret'; State = 'turned'; From = 300; To = 500 }) + @(foreach ($t in 'gun-turret', 'projectile-turret') { @{ Turret = $t; State = 'frozen'; From = 300; To = 900 } })
 $scenes = @($scenes | Where-Object { "$($_.Turret) $($_.State)" -like "*$Only*" })
 foreach ($s in $scenes) {
     $s.Dir = "$base\$($s.Turret)-$($s.State)"
@@ -43,7 +43,7 @@ foreach ($s in $scenes) {
     foreach ($src in $modDir.FullName, "$root\$name-graphics") { New-Item -ItemType Junction -Path "$($s.Dir)\mods\$(Split-Path $src -Leaf)" -Target $src | Out-Null }
     Copy-Item "$PSScriptRoot\$name-perf" "$($s.Dir)\mods\$name-perf" -Recurse
     [IO.File]::WriteAllText("$($s.Dir)\config.ini", "[path]`nread-data=$data`nwrite-data=$($s.Dir -replace '\\', '/')`n[other]`ncache-prototype-data=true`n")
-    [IO.File]::WriteAllText("$($s.Dir)\mods\$name-perf\scene.lua", "return {turret = `"$($s.Turret)`", count = $Count, busy = $("$($s.State -eq 'busy')".ToLower())}")
+    [IO.File]::WriteAllText("$($s.Dir)\mods\$name-perf\scene.lua", "return {turret = `"$($s.Turret)`", count = $Count, busy = $("$($s.State -eq 'busy')".ToLower()), turned = $("$($s.State -eq 'turned')".ToLower())}")
     $list = @('base', $name, "$name-graphics", "$name-perf" | ForEach-Object { @{name = $_; enabled = $true } })
     foreach ($m in 'elevated-rails', 'quality', 'recycler', 'space-age') { $list += @{name = $m; enabled = $s.State -eq 'frozen' } }
     [IO.File]::WriteAllText("$($s.Dir)\mods\mod-list.json", (@{mods = $list } | ConvertTo-Json -Depth 4))

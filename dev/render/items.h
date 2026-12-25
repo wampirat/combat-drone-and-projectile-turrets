@@ -49,6 +49,9 @@ static void ammoItem(H& h, V p, int) { p = turned(p, -.75f, .25f, -.5f); h.cur =
 // A half that tumbles: 16 frames for a full turn
 static void petal(H& h, V p, int f) { float a = 2 * PI * f / 16; p = turned(p, .5f + a, .35f * sinf(a), a * 2); p.z += 6; h.cur = p; sabotHalf(h, p, 1, 0); }
 
+// The closed casing as it flies, nose to the top of the picture. The game turns it to the direction of the shot
+static void flight(H& h, V p, int) { p = turned(p, -PI / 2, PI / 4, PI / 2); h.cur = p; sabotHalf(h, p, 1, 0); sabotHalf(h, p, -1, 0); }
+
 static void launcherItem(H& h, V p, int) {
   p = turned(p, -.62f, .25f, -.3f); h.cur = p; V a{p.x, fabsf(p.y), p.z};
   float bore = cylx(p, {46, 0, 8}, 6.4f, 20, 0), an = atan2f(p.z - 8, p.y), rad = hypotf(p.y, p.z - 8);
@@ -76,7 +79,7 @@ static void turretItem(H& h, V p, int) {
 }
 struct Item { const char* name; void (*f)(H&, V, int); int frames, kind; V colour; float zoom; };
 static const Item ITEMS[] = {
-  {"sabot-casing", casingItem, 1, 0, {0, 0, 0}, 1}, {"capsule-launcher", launcherItem, 1, 0, {0, 0, 0}, .78f}, {"petal", petal, 16, 0, {0, 0, 0}, .2f},
+  {"sabot-casing", casingItem, 1, 0, {0, 0, 0}, 1}, {"capsule-launcher", launcherItem, 1, 0, {0, 0, 0}, .78f}, {"petal", petal, 16, 0, {0, 0, 0}, .32f}, {"flight", flight, 1, 0, {0, 0, 0}, .32f},
   {"projectile-turret", turretItem, 1, -1, {0, 0, 0}, .44f}, {"drone-turret", turretItem, 1, -2, {0, 0, 0}, .44f},
   {"grenade-sabot", ammoItem, 1, 1, {.075f, .13f, .085f}, 1}, {"cluster-grenade-sabot", ammoItem, 1, 2, {.42f, .04f, .02f}, 1},
   {"poison-capsule-sabot", ammoItem, 1, 3, {.02f, .30f, .62f}, 1}, {"slowdown-capsule-sabot", ammoItem, 1, 3, {.70f, .33f, .01f}, 1},

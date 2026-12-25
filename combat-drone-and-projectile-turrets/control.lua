@@ -69,3 +69,22 @@ script.on_nth_tick(30, function()
         end
     end
 end)
+
+-- The casing of a shot opens: its halves fly on in the same direction, slower than the load, and drift to the left and right
+script.on_event(defines.events.on_script_trigger_effect, function(event)
+    local load = event.source_entity
+    if event.effect_id ~= "sabot-opens" or not (load and load.valid) then return end
+    local angle = load.orientation * 2 * math.pi
+    local ahead, right = {x = math.sin(angle), y = -math.cos(angle)}, {x = math.cos(angle), y = math.sin(angle)}
+    for side = -1, 1, 2 do
+        local forward, aside, start = 0.1 + 0.12 * math.random(), side * (0.015 + 0.055 * math.random()), side * 0.12
+        load.surface.create_particle{
+            name = "sabot-half",
+            position = {load.position.x + right.x * start, load.position.y + right.y * start},
+            movement = {ahead.x * forward + right.x * aside, ahead.y * forward + right.y * aside},
+            height = 1,
+            vertical_speed = 0.01 + 0.04 * math.random(),
+            frame_speed = 0.2 + 0.6 * math.random()
+        }
+    end
+end)

@@ -29,15 +29,21 @@ for file in sorted(os.listdir(items)):
         data = f.read()
     im = Image.frombytes("RGBA", (256, len(data) // 1024), data)
     if name == "petal":
-        size = 40
+        size = 64
         sheet = Image.new("RGBA", (size * 8, size * 2))
         for k in range(16):
             cell = im.crop((0, k * 256, 256, k * 256 + 256))
             box = cell.getbbox()
-            if box[0] < 108 or box[1] < 108 or box[2] > 148 or box[3] > 148:
+            if box[0] < 96 or box[1] < 96 or box[2] > 160 or box[3] > 160:
                 sys.exit(f"petal {k} does not fit: {box}")
-            sheet.paste(cell.crop((108, 108, 148, 148)), (k % 8 * size, k // 8 * size))
+            sheet.paste(cell.crop((96, 96, 160, 160)), (k % 8 * size, k // 8 * size))
         sheet.save(os.path.join(mod, "graphics", "particle", "sabot-half.png"), optimize=True)
+        continue
+    if name == "flight":
+        # Two frames: the closed casing, and nothing for the time after it has opened
+        sheet = Image.new("RGBA", (128, 64))
+        sheet.paste(im.crop((96, 96, 160, 160)), (0, 0))
+        sheet.save(os.path.join(mod, "graphics", "particle", "sabot-closed.png"), optimize=True)
         continue
     icon = fit(im, 64, 2).filter(ImageFilter.UnsharpMask(.8, 60, 0))
     icon.save(os.path.join(mod, "graphics", "icons", name + ".png"), optimize=True)

@@ -21,24 +21,40 @@ local function adapt(trigger)
     for _, part in pairs(trigger) do adapt(part) end
 end
 
--- The casing opens in flight, a few ticks after the shot. Each half breaks away at a slightly different place and speed.
-local function half_falls_off(side)
-    return {
-        type = "create-particle",
-        particle_name = "sabot-half",
-        offsets = {{side * 0.2, -0.7}},
-        offset_deviation = {{-0.3, -0.3}, {0.3, 0.3}}, -- the game does not turn this box
-        rotate_offsets = true,
-        initial_height = 1,
-        initial_height_deviation = 0.1,
-        initial_vertical_speed = 0.03,
-        initial_vertical_speed_deviation = 0.025,
-        movement_multiplier = 0.5, -- of the speed of the load
-        speed_from_center = 0.07, -- away from the point in "offsets", so in a random direction
-        speed_from_center_deviation = 0.04,
-        frame_speed = 0.5,
-        frame_speed_deviation = 0.35
+-- The casing is closed around its load when it leaves the muzzle and opens in flight after OPENS_AFTER ticks.
+-- The two halves that fall off then are made by control.lua, because only a script can throw them in the direction of flight.
+local OPENS_AFTER = 7
+local FLIGHT = 255 -- ticks, the most that the game allows and longer than any shot flies, because the animation starts again after them
+
+-- Changes a layer of the load's animation: nothing at first, then its own frames. Empty frames come from the casing's sheet.
+local function appears_later(layer)
+    if layer.layers then
+        for _, part in ipairs(layer.layers) do appears_later(part) end
+        return
+    end
+    local count, speed = layer.frame_count or 1, layer.animation_speed or 1
+    local in_line = (layer.line_length or 0) > 0 and layer.line_length or count
+    layer.stripes = {}
+    for first = 0, count - 1, in_line do
+        table.insert(layer.stripes, {filename = layer.filename, y = first / in_line * layer.height, width_in_frames = math.min(in_line, count - first), height_in_frames = 1})
+    end
+    table.insert(layer.stripes, {filename = "__combat-drone-and-projectile-turrets__/graphics/particle/sabot-closed.png", x = 64, width_in_frames = 1, height_in_frames = 1})
+    layer.frame_sequence = {}
+    for tick = 1, FLIGHT do layer.frame_sequence[tick] = tick <= OPENS_AFTER and count + 1 or math.floor(tick * speed) % count + 1 end
+    layer.frame_count, layer.animation_speed = count + 1, 1
+    layer.filename, layer.line_length = nil, nil
+end
+
+local function encased(animation)
+    appears_later(animation)
+    local closed = {
+        filename = "__combat-drone-and-projectile-turrets__/graphics/particle/sabot-closed.png",
+        width = 64, height = 64, scale = 0.5, frame_count = 2, line_length = 2, frame_sequence = {}
     }
+    for tick = 1, FLIGHT do closed.frame_sequence[tick] = tick <= OPENS_AFTER and 1 or 2 end
+    local layers = animation.layers or {animation}
+    table.insert(layers, closed)
+    return {layers = layers}
 end
 
 -- What a cluster grenade scatters: grenades that follow the same rules, but have no casing to lose
@@ -51,10 +67,10 @@ data:extend{
     {
         type = "delayed-active-trigger",
         name = "sabot-opens",
-        delay = 6,
+        delay = OPENS_AFTER,
         action = {
             type = "direct",
-            action_delivery = {type = "instant", source_effects = {half_falls_off(-1), half_falls_off(1)}}
+            action_delivery = {type = "instant", source_effects = {type = "script", effect_id = "sabot-opens"}}
         }
     }
 }
@@ -66,6 +82,7 @@ for _, entry in ipairs(ammo) do
     local projectile = table.deepcopy(data.raw["projectile"][entry.capsule])
     projectile.name = name
     adapt(projectile.action)
+    projectile.animation = encased(projectile.animation)
     projectile.created_effect = {type = "direct", action_delivery = {type = "delayed", delayed_trigger = "sabot-opens"}}
 
     -- What throwing the capsule does, with its sounds, only faster

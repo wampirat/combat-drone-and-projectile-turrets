@@ -4,7 +4,7 @@ Written on 2026-12-25 for version 1.0.3, the newest on the portal. Of the bugs B
 
 ## What there is
 
-`prototypes/` (casing, ammo, launcher, turrets, technology, sounds), `data-final-fixes.lua` (research for grenades also counts for encased ones), a migration, texts in English and Polish, a thumbnail. `control.lua` limits the robots of a drone turret and sends them to the enemies in its range. Own graphics in `graphics/`, rendered with `dev/render`.
+`prototypes/` (casing, ammo, launcher, turrets, technology, sounds), `data-final-fixes.lua` (research for grenades also counts for encased ones), a migration, texts in English and Polish, a thumbnail. `control.lua` limits the robots of a drone turret, sends them to the enemies in its range and throws the halves of the casing. Own graphics in `graphics/`, rendered with `dev/render`.
 
 | Thing | What it does |
 |---|---|
@@ -32,7 +32,7 @@ What works (measured, base game and Space Age): all 7 ammos fire and have their 
 1. **Rewrite:** done, the prototypes were compared before and after.
 2. **Clear bugs:** done.
 3. **Rules (B5 to B8):** done. Decided by the user: grenades hurt own things by default and a startup setting turns that off (B5); 10 robots per turret and technologies that raise the limit (B7). robots hunt enemies in the range of the turret and return when there are none (B8); the script makes the prey their owner, which they circle. Distractors cannot move. Turrets lead the target (B6).
-4. **Renders:** skill `turret-graphics`. Final sheets of both turrets are in the mod, after the user approved the drafts, with a mask for the player's colour. The casing opens in flight, a few ticks after the shot and never quite the same way: the projectile's `created_effect` starts a delayed trigger. Projectiles are drawn 1 tile above their position, so `projectile_center` is the muzzle less 1 tile. The falling casing, wrecks, icons and technology pictures are drafts that wait for the user's OK, then a final render.
+4. **Renders:** skill `turret-graphics`. Final sheets of both turrets are in the mod, after the user approved the drafts, with a mask for the player's colour. The casing is closed around the load from the muzzle on (frames of the projectile's animation) and opens after 7 ticks: `created_effect` starts a delayed trigger, and `control.lua` throws the halves forward, each a little differently. The particle effect of the game cannot do that, its random offset does not turn with the shot. Projectiles are drawn 1 tile above their position, so `projectile_center` is the muzzle less 1 tile. Wrecks, icons and technology pictures are approved and final. The casing in flight waits for the user's OK.
 5. **Tests:** quality levels and space platforms are checked by `dev/test.ps1`: legendary turrets reach farther, encased grenades grow with quality, both turrets shoot asteroids. Destroyers do not hurt asteroids, which is the same for thrown ones. Left: windows and sounds, by the user in the game.
 6. **Release:** new thumbnail from a real screenshot (B10), description and pictures in `dev/portal`, version 1.1.0, skill `release-mod`. "(BETA)" and "WIP" go if the user agrees.
 7. **Mine turret, version 1.2.0:** a third turret, only after 1.1.0 is out. Asked for by the user:

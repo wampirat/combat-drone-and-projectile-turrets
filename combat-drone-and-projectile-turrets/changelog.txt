@@ -4,9 +4,10 @@ Date: 2026-12-25
   Balancing:
     - Encased cluster grenades, poison, slowdown, defender, distractor and destroyer capsules have technologies of their own, which need the capsule launcher. Saves that already had them keep them.
     - Explosives research improves encased grenades as much as thrown ones.
-    - Encased grenades do not hurt what belongs to the one who fired them.
     - Projectile turrets lead running targets.
-    - Robots of a combat drone turret stay near the enemy instead of circling the turret, and a turret waits while 10 of its robots are in the field.
+    - Robots of a combat drone turret stay near the enemy instead of circling the turret, and a turret waits while 10 of its robots are in the field. Four new technologies raise this limit by 5 each.
+  Features:
+    - Startup setting that makes encased grenades spare own buildings. By default they hurt them, as before.
   Bugfixes:
     - The combat drone turret technology requires robotics, because the turret is built from flying robot frames.
     - The turrets and the capsule launcher have a shooting sound.

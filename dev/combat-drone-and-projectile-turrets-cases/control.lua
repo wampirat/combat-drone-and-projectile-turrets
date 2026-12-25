@@ -92,12 +92,14 @@ case("projectile turret has a dead zone", 480, function(x, c)
     c.turret = turret("projectile-turret", x, "grenade-sabot", 5); target(x + 3, 0)
 end, function(c) check(c.name, ammo_left(c.turret) == 5) end)
 
-case("grenades at the nearest allowed distance do not hurt the turret", 480, function(x, c)
+case("grenades near own buildings follow the setting", 480, function(x, c)
     c.turret, c.target = turret("projectile-turret", x, "grenade-sabot", 5), target(x + 5.6, 0)
     c.wall, c.tree = put("stone-wall", x + 4, 3), put("tree-01", x + 7, 3, "neutral")
 end, function(c)
-    check(c.name, c.turret.valid and c.turret.health == c.turret.max_health, c.turret.valid and c.turret.health or "destroyed")
-    check("grenades do not hurt own walls", c.wall.valid and c.wall.health == c.wall.max_health)
+    local hurt = settings.startup["encased-grenades-friendly-fire"].value
+    for _, own in pairs{c.turret, c.wall} do
+        check(c.name, own.valid and (own.health < own.max_health) == hurt, "friendly fire " .. tostring(hurt) .. ", health " .. (own.valid and own.health or "destroyed"))
+    end
     check("grenades still hurt trees", not c.tree.valid or c.tree.health < c.tree.max_health)
 end)
 
@@ -124,6 +126,15 @@ end, function(c, x)
         c.most = math.max(c.most, #robots(x))
         if c.turret.disabled_by_script then c.waited = true elseif c.waited then c.again = true end
     end
+end)
+
+case("capacity research lets a turret have more robots", 2600, function(x, c)
+    c.turret, c.target, c.most = turret("drone-turret", x, "defender-capsule-sabot", 100, false, "researched"), target(x + 20, 0), 0
+end, function(c)
+    check(c.name, c.most >= 14 and c.most <= 16, "up to " .. c.most)
+end, function(c, x)
+    c.target.health = c.target.max_health
+    if game.tick % 30 == 0 then c.most = math.max(c.most, #robots(x)) end
 end)
 
 for _, ammo in ipairs{"grenade-sabot", "defender-capsule-sabot"} do
@@ -193,6 +204,7 @@ script.on_init(function()
         autoplace_settings = {entity = {treat_missing_as_default = false}, decorative = {treat_missing_as_default = false}, tile = {treat_missing_as_default = false, settings = {["dirt-4"] = {}}}}})
     storage.surface, storage.damage = surface, {}
     local force = game.create_force("researched")
+    force.technologies["drone-turret-capacity-1"].researched = true
     for name, tech in pairs(force.technologies) do if name:find("^stronger%-explosives") then tech.researched = true end end
     game.map_settings.enemy_expansion.enabled = false
     for i = 1, #cases do surface.request_to_generate_chunks({i * SPACING, 0}, 3) end

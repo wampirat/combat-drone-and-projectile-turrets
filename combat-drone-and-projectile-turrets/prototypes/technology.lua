@@ -34,3 +34,16 @@ add_ammo_technology("encased-cluster-grenade", "military-4", {"cluster-grenade-s
 add_ammo_technology("encased-defender", "defender", {"defender-capsule-sabot"})
 add_ammo_technology("encased-distractor", "distractor", {"distractor-capsule-sabot"})
 add_ammo_technology("encased-destroyer", "destroyer", {"destroyer-capsule-sabot"})
+
+-- Read by control.lua, which counts the robots
+for level = 1, 4 do
+    local packs = {"automation-science-pack", "logistic-science-pack", "military-science-pack", "chemical-science-pack"}
+    local prerequisites = {level == 1 and "drone-turret" or "drone-turret-capacity-" .. level - 1}
+    if level >= 3 then packs[#packs + 1] = "utility-science-pack" end
+    if level == 3 then prerequisites[#prerequisites + 1] = "utility-science-pack" end
+    local name = "drone-turret-capacity-" .. level
+    add_technology(name, data.raw["item"]["drone-turret"].icons, prerequisites, 100 * level, 30, packs, {})
+    local technology = data.raw["technology"][name]
+    technology.upgrade = true
+    technology.effects = {{type = "nothing", effect_description = {"modifier-description.drone-turret-capacity", "5"}, icons = technology.icons}}
+end

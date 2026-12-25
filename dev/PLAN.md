@@ -14,6 +14,7 @@ Written on 2026-12-25 for version 1.0.3, the newest on the portal. Of the bugs B
 | Projectile turret | Red gun turret, electric, range 5 to 25, a shot per second, grenades and capsules |
 | Drone turret | Black gun turret, electric, range 30, a shot every 1.5 s, combat robots |
 | 3 technologies | Capsule launcher, then projectile turret, then drone turret |
+| 4 `drone-turret-capacity-...` technologies | 5 more robots per drone turret each, counted by the script |
 | 5 `encased-...` technologies | Encased ammo beyond the grenade, each after the launcher and the vanilla technology of its capsule |
 
 Repository: `wampirat/combat-drone-and-projectile-turrets` on GitHub, public. Portal: the mod of the same name, owner wampirat, titled "(BETA)", described as work in progress, 99 downloads on 2026-12-25, no pictures. Licence: MIT, wampirat, the same in both places.
@@ -30,7 +31,7 @@ What works (measured, base game and Space Age): all 7 ammos fire and have their 
 
 1. **Rewrite:** done, the prototypes were compared before and after.
 2. **Clear bugs:** done. The icons of the casing and the ammo are still made from vanilla ones until step 4.
-3. **Rules (B5 to B8):** done in the variants recommended to the user, whose answer is still open: encased grenades spare own things, turrets lead the target, at most 10 living robots per turret (`MAX_ROBOTS`), robots stay near the enemy.
+3. **Rules (B5 to B8):** done. Decided by the user: grenades hurt own things by default and a startup setting turns that off (B5); 10 robots per turret and technologies that raise the limit (B7). Recommended, answer still open: robots stay near the enemy (B8). Turrets lead the target (B6).
 4. **Renders:** skill `turret-graphics`. One animated draft of the projectile turret first, then the drone turret, launcher, casing and ammo icons, technology pictures, remnants. This also closes B9 for good.
 5. **Tests:** Space Age with its quality levels and space platforms, the windows and sounds by the user in the game.
 6. **Release:** new thumbnail from a real screenshot (B10), description and pictures in `dev/portal`, version 1.1.0, skill `release-mod`. "(BETA)" and "WIP" go if the user agrees.

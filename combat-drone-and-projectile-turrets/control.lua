@@ -1,6 +1,6 @@
 -- Robots of a drone turret stay where they were sent instead of circling the turret, and a turret waits
 -- when enough of its robots are alive.
-local MAX_ROBOTS = 10
+local MAX_ROBOTS, PER_LEVEL, LEVELS = 10, 5, 4 -- the levels are in prototypes/technology.lua
 
 -- storage.robots: living robots of each turret, by its unit number. storage.waiting: turrets that wait
 local function init()
@@ -9,6 +9,12 @@ local function init()
 end
 script.on_init(init)
 script.on_configuration_changed(init)
+
+local function limit(force)
+    local level = 0
+    for i = 1, LEVELS do if force.technologies["drone-turret-capacity-" .. i].researched then level = i end end
+    return MAX_ROBOTS + level * PER_LEVEL
+end
 
 local function count_robots(id)
     local robots, alive = storage.robots[id], {}
@@ -24,17 +30,18 @@ script.on_event(defines.events.on_trigger_created_entity, function(event)
     local id = turret.unit_number
     storage.robots[id] = storage.robots[id] or {}
     table.insert(storage.robots[id], robot)
-    if not storage.waiting[id] and count_robots(id) >= MAX_ROBOTS then
+    local most = limit(turret.force)
+    if not storage.waiting[id] and count_robots(id) >= most then
         storage.waiting[id] = turret
         turret.disabled_by_script = true
-        turret.custom_status = {diode = defines.entity_status_diode.yellow, label = {"entity-status.drone-turret-waits", MAX_ROBOTS}}
+        turret.custom_status = {diode = defines.entity_status_diode.yellow, label = {"entity-status.drone-turret-waits", most}}
     end
 end)
 
 script.on_nth_tick(60, function()
     for id, turret in pairs(storage.waiting) do
         if not turret.valid then storage.waiting[id], storage.robots[id] = nil, nil
-        elseif count_robots(id) < MAX_ROBOTS then
+        elseif count_robots(id) < limit(turret.force) then
             storage.waiting[id] = nil
             turret.disabled_by_script = false
             turret.custom_status = nil

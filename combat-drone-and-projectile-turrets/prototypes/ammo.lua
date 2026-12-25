@@ -10,10 +10,12 @@ local ammo = {
     {capsule = "destroyer-capsule", category = "drone-turret-ammo", speed = 0.3}
 }
 
--- Changes the trigger of an own projectile: explosions spare the shooter's side, and the script hears of new robots
+local friendly_fire = settings.startup["encased-grenades-friendly-fire"].value
+
+-- Changes the trigger of an own projectile: explosions can spare the shooter's side, and the script hears of new robots
 local function adapt(trigger)
     if type(trigger) ~= "table" then return end
-    if trigger.type == "area" then trigger.force = "not-same" end
+    if trigger.type == "area" and not friendly_fire then trigger.force = "not-same" end
     if trigger.type == "create-entity" and data.raw["combat-robot"][trigger.entity_name] then trigger.trigger_created_entity = true end
     if trigger.type == "projectile" and trigger.projectile == "grenade" then trigger.projectile = "grenade-sabot" end
     for _, part in pairs(trigger) do adapt(part) end

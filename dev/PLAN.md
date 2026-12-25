@@ -4,7 +4,7 @@ Written on 2026-12-25 for version 1.0.3, the newest on the portal. Of the bugs B
 
 ## What there is
 
-`prototypes/` (casing, ammo, launcher, turrets, technology, sounds), `data-final-fixes.lua` (research for grenades also counts for encased ones), a migration, texts in English and Polish, a thumbnail. `control.lua` limits the robots of a drone turret and keeps them near the enemy. No own graphics yet.
+`prototypes/` (casing, ammo, launcher, turrets, technology, sounds), `data-final-fixes.lua` (research for grenades also counts for encased ones), a migration, texts in English and Polish, a thumbnail. `control.lua` limits the robots of a drone turret and sends them to the enemies in its range. No own graphics yet.
 
 | Thing | What it does |
 |---|---|
@@ -31,7 +31,7 @@ What works (measured, base game and Space Age): all 7 ammos fire and have their 
 
 1. **Rewrite:** done, the prototypes were compared before and after.
 2. **Clear bugs:** done. The icons of the casing and the ammo are still made from vanilla ones until step 4.
-3. **Rules (B5 to B8):** done. Decided by the user: grenades hurt own things by default and a startup setting turns that off (B5); 10 robots per turret and technologies that raise the limit (B7). Recommended, answer still open: robots stay near the enemy (B8). Turrets lead the target (B6).
+3. **Rules (B5 to B8):** done. Decided by the user: grenades hurt own things by default and a startup setting turns that off (B5); 10 robots per turret and technologies that raise the limit (B7). robots hunt enemies in the range of the turret and return when there are none (B8); the script makes the prey their owner, which they circle. Distractors cannot move. Turrets lead the target (B6).
 4. **Renders:** skill `turret-graphics`. One animated draft of the projectile turret first, then the drone turret, launcher, casing and ammo icons, technology pictures, remnants. This also closes B9 for good.
 5. **Tests:** Space Age with its quality levels and space platforms, the windows and sounds by the user in the game.
 6. **Release:** new thumbnail from a real screenshot (B10), description and pictures in `dev/portal`, version 1.1.0, skill `release-mod`. "(BETA)" and "WIP" go if the user agrees.

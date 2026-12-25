@@ -61,9 +61,9 @@ for ammo, robot in pairs{["defender-capsule-sabot"] = "defender", ["distractor-c
     end, function(c, x)
         local found = surface.find_entities_filtered{name = robot, area = {{x - 70, -70}, {x + 70, 70}}}
         c.most = math.max(c.most or 0, #found)
-        for _, r in pairs(found) do
+        for _, r in pairs(c.target.valid and found or {}) do -- they return once it is dead
             c.seen = (c.seen or 0) + 1
-            if r.position.x - x > 10 then c.near = (c.near or 0) + 1 end
+            if math.abs(r.position.x - x - 20) < 10 then c.near = (c.near or 0) + 1 end
         end
         if found[1] and game.tick % 60 == 0 then c.track = (c.track or "tiles from the turret:") .. string.format(" %.0f", found[1].position.x - x) end
     end)
@@ -126,6 +126,25 @@ end, function(c, x)
         c.most = math.max(c.most, #robots(x))
         if c.turret.disabled_by_script then c.waited = true elseif c.waited then c.again = true end
     end
+end)
+
+-- First an enemy in the east, then one in the west, then only one out of range
+case("robots hunt in the range of the turret and return", 2400, function(x, c)
+    c.turret, c.target, c.far = turret("drone-turret", x, "destroyer-capsule-sabot", 1), target(x + 20, 0), target(x, 45)
+end, function(c, x)
+    check("robots go for the next enemy in range", c.west ~= nil and c.west < 10, c.west)
+    check("robots return when no enemy is in range", c.home ~= nil and c.home < 12, c.home)
+end, function(c, x)
+    if c.target.valid then c.target.health = c.target.max_health end
+    c.far.health = c.far.max_health
+    if game.tick == 600 then c.target.destroy(); c.target = target(x - 20, 0) end
+    local function farthest(at)
+        local most = 0
+        for _, r in pairs(robots(x)) do most = math.max(most, math.sqrt((r.position.x - at) ^ 2 + r.position.y ^ 2)) end
+        return most
+    end
+    if game.tick == 1400 then c.west = farthest(x - 20); c.target.destroy() end
+    if game.tick == 2300 then c.home = #robots(x) > 0 and farthest(x) or nil end
 end)
 
 case("capacity research lets a turret have more robots", 2600, function(x, c)

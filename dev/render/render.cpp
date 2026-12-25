@@ -132,11 +132,11 @@ static RGBA shade(const Shot& w, float sx, float sy, RGBA& mask) {
     case GLASS: alb = {.03f, .09f, .12f}; spec = 1.6f; gloss = 60; bare = alb; break;
     default: alb = {.004f, .004f, .004f}; bare = alb; spec = 0;
   }
-  float chip = sstep(.62f, .80f, edge * .55f + fine * .62f) * .85f;
+  float chip = sstep(.57f, .76f, edge * .55f + fine * .62f) * .85f;
   alb = mix(alb, bare, chip);
-  float rust = h.m == GLASS || h.m == HOLE || h.m == RUBBER ? 0 : sstep(.53f, .68f, fbm(m * .27f + V{30, 5, 9})) * (paint ? .7f : .5f);
+  float rust = h.m == GLASS || h.m == HOLE || h.m == RUBBER ? 0 : sstep(.49f, .62f, fbm(m * .27f + V{30, 5, 9})) * (paint ? .78f : .6f);
   alb = mix(alb, mix({.15f, .062f, .024f}, {.075f, .035f, .018f}, tiny), rust); spec *= 1 - rust * .7f;
-  alb = alb * ((.45f + .9f * grime) * (.75f + .5f * tiny));
+  alb = alb * ((.30f + 1.1f * grime) * (.70f + .6f * tiny));
   alb = mix(alb, {.026f, .021f, .017f}, (1 - ao) * .75f);
   alb = mix(alb, {.10f, .072f, .045f}, (1 - sstep(4, 26, p.z)) * .45f * fine * (h.of ? 0 : 1));  // mud on the feet
   const V F = norm({.35f, .75f, .55f}), C{0, K, K};

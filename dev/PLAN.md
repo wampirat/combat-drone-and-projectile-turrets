@@ -32,7 +32,7 @@ What works (measured, base game and Space Age): all 7 ammos fire and have their 
 1. **Rewrite:** done, the prototypes were compared before and after.
 2. **Clear bugs:** done. The icons of the casing and the ammo are still made from vanilla ones until step 4.
 3. **Rules (B5 to B8):** done. Decided by the user: grenades hurt own things by default and a startup setting turns that off (B5); 10 robots per turret and technologies that raise the limit (B7). robots hunt enemies in the range of the turret and return when there are none (B8); the script makes the prey their owner, which they circle. Distractors cannot move. Turrets lead the target (B6).
-4. **Renders:** skill `turret-graphics`. One animated draft of the projectile turret first, then the drone turret, launcher, casing and ammo icons, technology pictures, remnants. This also closes B9 for good.
+4. **Renders:** skill `turret-graphics`. Models of both turrets are in `dev/render`, their drafts work in the game and wait for the user's OK; the prototypes still use the tinted gun turret. One animated draft of the projectile turret first, then the drone turret, launcher, casing and ammo icons, technology pictures, remnants. This also closes B9 for good.
 5. **Tests:** Space Age with its quality levels and space platforms, the windows and sounds by the user in the game.
 6. **Release:** new thumbnail from a real screenshot (B10), description and pictures in `dev/portal`, version 1.1.0, skill `release-mod`. "(BETA)" and "WIP" go if the user agrees.
 

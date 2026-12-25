@@ -76,6 +76,7 @@ struct Pose { float raise = 0, pitch = 0, recoil = 0, turn = 0; };  // raise: 0 
 struct Turret { const char* name; void (*base)(H&, V); void (*head)(H&, V, const Pose&); Pose (*raising)(float); Pose (*shooting)(int); int frames; V paint; };
 static const Turret TURRETS[] = {
   {"projectile", projectileBase, projectileHead, projectileRaising, projectileShooting, 7, {.34f, .052f, .026f}},
+  {"drone", droneBase, droneHead, droneRaising, droneShooting, 4, {.052f, .060f, .066f}},
 };
 static const Turret* T = TURRETS;
 
@@ -121,7 +122,7 @@ static RGBA shade(const Shot& w, float sx, float sy, RGBA& mask) {
   V m = h.q; float grime = fbm(m * .09f), fine = fbm(m * .55f), tiny = noise(m * 1.3f), edge = cl((D(p - n * 1.6f) + 1.6f) / 1.3f);
   V alb, bare{.42f, .40f, .37f}; float spec = .3f, gloss = 24, metal = 0; bool paint = false;
   switch (h.m) {
-    case IRON: alb = mix({.050f, .045f, .040f}, {.135f, .118f, .100f}, fine); spec = .5f; metal = .5f; bare = {.33f, .31f, .28f}; break;
+    case IRON: alb = mix({.062f, .050f, .040f}, {.165f, .138f, .108f}, fine); spec = .5f; metal = .5f; bare = {.33f, .31f, .28f}; break;
     case DARK: alb = mix({.018f, .017f, .016f}, {.05f, .046f, .042f}, fine); spec = .5f; metal = .4f; bare = {.16f, .15f, .14f}; break;
     case METAL: alb = mix({.17f, .16f, .15f}, {.36f, .34f, .31f}, fine); spec = .9f; gloss = 34; metal = .8f; bare = {.7f, .68f, .64f}; break;
     case BRASS: alb = mix({.50f, .29f, .08f}, {.30f, .16f, .045f}, grime); spec = .9f; metal = .8f; bare = {.70f, .46f, .18f}; break;
@@ -134,17 +135,18 @@ static RGBA shade(const Shot& w, float sx, float sy, RGBA& mask) {
   }
   float chip = sstep(.57f, .76f, edge * .55f + fine * .62f) * .85f;
   alb = mix(alb, bare, chip);
-  float rust = h.m == GLASS || h.m == HOLE || h.m == RUBBER ? 0 : sstep(.49f, .62f, fbm(m * .27f + V{30, 5, 9})) * (paint ? .78f : .6f);
-  alb = mix(alb, mix({.15f, .062f, .024f}, {.075f, .035f, .018f}, tiny), rust); spec *= 1 - rust * .7f;
-  alb = alb * ((.30f + 1.1f * grime) * (.70f + .6f * tiny));
+  float rust = h.m == GLASS || h.m == HOLE || h.m == RUBBER ? 0 : sstep(.47f, .61f, fbm(m * .27f + V{30, 5, 9})) * (paint ? .78f : .6f);
+  alb = mix(alb, mix({.21f, .080f, .024f}, {.095f, .040f, .017f}, tiny), rust); spec *= 1 - rust * .7f;
+  alb = alb * (((h.of ? .34f : .62f) + 1.05f * grime) * (.70f + .6f * tiny));
   alb = mix(alb, {.026f, .021f, .017f}, (1 - ao) * .75f);
-  alb = mix(alb, {.10f, .072f, .045f}, (1 - sstep(4, 26, p.z)) * .45f * fine * (h.of ? 0 : 1));  // mud on the feet
+  alb = mix(alb, {.10f, .072f, .045f}, (1 - sstep(4, 26, p.z)) * .32f * fine * (h.of ? 0 : 1));  // mud on the feet
   const V F = norm({.35f, .75f, .55f}), C{0, K, K};
   float dif = cl(dot(n, L)) * sh, fil = cl(dot(n, F)), sky = .5f + .5f * n.z;
   float sp = powf(cl(dot(n, norm(L + C))), gloss) * sh, rim = powf(cl(1 - dot(n, C)), 3) * cl(n.z);
   V light = V{2.75f, 2.6f, 2.35f} * dif + V{.46f, .45f, .46f} * (fil * (.25f + .75f * ao)) + V{.24f, .27f, .33f} * (sky * ao * ao);
   V sc = metal > 0 ? mix({1, 1, 1}, alb * 2.4f, .4f) : V{1, 1, 1};
   V lit = alb * light + sc * (sp * spec * 1.5f + rim * .10f * ao);
+  lit = lit * (h.of ? V{1.18f, 1.10f, 1.0f} : V{1.75f, 1.52f, 1.26f});  // the game shows sprites darker and greyer, most of all near the ground
   auto tone = [](float x) { x = x * (1 + x * .12f) / (1 + x * .62f); return powf(cl(x), 1 / 2.2f); };
   if (h.m == TEAM) {  // grey, the game multiplies it with the colour of the player
     float g = tone((.42f * light.y * (.45f + .9f * grime) * (.75f + .5f * tiny) + sp * spec) * 1.25f);

@@ -4,6 +4,7 @@
 // Folds a point into one quarter turn, so that a part at x+ appears on all four sides
 static V quarter(V p) { float a = atan2f(p.y, p.x), r = hypotf(p.x, p.y); a -= PI / 2 * roundf(a / (PI / 2)); return {r * cosf(a), r * sinf(a), p.z}; }
 static V diagonal(V p) { return quarter({(p.x + p.y) * K, (p.y - p.x) * K, p.z}); }  // the same for the corners
+static float ball(V p, V c, float r) { return len(p - c) - r; }
 static float bolt(V p, V c, float r = 1.9f) { return caps(p, c, c + V{0, 0, 1.2f}, r); }
 
 // ---- projectile turret: a grenade launcher with a revolver drum
@@ -102,3 +103,81 @@ static Pose projectileShooting(int f) {
   static const float back[7] = {0, 8, 5, 2, 0, 0, 0}, drum[7] = {0, 0, 0, 0, .2f, .55f, .85f};
   return {0, AIM, back[f], drum[f] * PI / 3};
 }
+
+// ---- drone turret: a box with four launch tubes that tilts up, and an antenna to lead the drones
+static void droneBase(H& h, V p) {
+  V a = quarter(p), s{a.x, fabsf(a.y), a.z}, d = diagonal(p), e{d.x, fabsf(d.y), d.z};
+  float r = hypotf(p.x, p.y);
+  // square plinth with cut corners, dark well in the middle
+  float well = cylz(p, {0, 0, 30}, 38, 25, 0);
+  float body = max(box(s, {0, 0, 14}, {50 - .22f * p.z, 50 - .22f * p.z, 13}, 2.5f), d.x - 60);
+  h.add(max(body * .95f, -well), r < 39 && p.z < 26.5f ? DARK : PAINT);
+  h.add(max(max(box(s, {0, 0, 28}, {47, 47, 2.4f}, 1), d.x - 56), -well), IRON);
+  h.add(max(cylz(p, {0, 0, 31}, 43, 3, 1), -cylz(p, {0, 0, 31}, 37, 9, 0)), METAL);
+  // louvres and ribs on each side
+  for (float v : {5.f, 13.f}) h.add(beam(s, {51, v, 7}, {46, v, 22}, 1.5f, 3), DARK);
+  h.add(beam(s, {52, 25, 2}, {44.5f, 25, 30}, 4, 2.6f, 1), IRON);
+  h.add(caps(s, {51.5f, 25, 9}, {54.5f, 25, 9}, 1.7f), METAL);
+  h.add(caps(s, {49, 25, 22}, {51.5f, 25, 22}, 1.7f), METAL);
+  // short feet on the corners, with a stripe in the colour of the player
+  h.add(beam(e, {50, 0, 20}, {74, 0, 5}, 9, 4.5f, 1.5f), IRON);
+  h.add(beam(e, {55, 0, 21.5f}, {67, 0, 14}, 5.5f, 3.4f, 1), TEAM);
+  h.add(cylz(e, {76, 0, 3.5f}, 12, 3.5f, 1.2f), IRON);
+  h.add(cylz(e, {76, 0, 8}, 5.5f, 2.5f, 1), METAL);
+  // battery with a cable, on the south side
+  h.add(cylx(p, {-12, 57, 9}, 7, 13, 2), GREEN);
+  for (float u : {-22.f, -2.f}) h.add(cylx(p, {u, 57, 9}, 7.9f, 2, .5f), METAL);
+  V c0{1, 57, 9}, c1{14, 63, 5}, c2{25, 50, 16};
+  h.add(min(caps(p, c0, c1, 2.3f), caps(p, c1, c2, 2.3f)), RUBBER);
+}
+
+static void droneHead(H& h, V p, const Pose& o) {
+  p.z += o.raise * 24; h.cur = p;
+  float g = box(p, {0, 0, 72}, {58, 44, 60}, 0); if (g > 14) { h.add(g, IRON); return; }
+  V a{p.x, fabsf(p.y), p.z};
+  h.add(cylz(p, {0, 0, 36}, 35, 4), IRON);
+  h.add(cylz(p, {0, 0, 41}, 25, 3), METAL);
+  // two arms that carry the box, rams that lift it
+  h.add(beam(a, {-12, 30, 38}, {-10, 30, 70}, 4, 9, 1.2f), IRON);
+  h.add(cyly(a, {-10, 31, 70}, 8, 5.5f), METAL);
+  h.add(cyly(a, {-10, 36.5f, 70}, 4.5f, 2), DARK);
+  h.add(box(a, {-11, 34.6f, 50}, {6, 1.6f, 8}, .8f), TEAM);
+  float s = sinf(o.pitch), c = cosf(o.pitch);
+  V lift{-10 + 22 * c + 12 * s, 14, 70 + 22 * s - 12 * c};
+  h.add(caps(a, {18, 14, 42}, lift, 2.2f), METAL);
+  h.add(caps(a, {18, 14, 42}, V{18, 14, 42} + (lift - V{18, 14, 42}) * .55f, 3.8f), DARK);
+
+  // the box tilts around the arms and jumps back with a shot
+  float x = p.x + 10, z = p.z - 70; V m{x * c + z * s + o.recoil, p.y, z * c - x * s}, b{m.x, fabsf(m.y), m.z}; h.cur = m;
+  const float Z = 6;  // height of the box over the axis
+  V t{m.x, b.y - 10.8f, fabsf(m.z - Z) - 9.6f};  // the four tubes folded into one
+  float bore = cylx(t, {40, 0, 0}, 7.2f, 22, 0);
+  h.add(max(box(b, {8, 0, Z}, {25, 22.5f, 20}, 2.5f), -bore), PAINT);
+  h.add(max(box(b, {31, 0, Z}, {3, 24, 21.5f}, 1.2f), -bore), IRON);
+  h.add(max(cylx(t, {35, 0, 0}, 9.4f, 3, .8f), -bore), METAL);
+  h.add(cylx(t, {17, 0, 0}, 7.2f, 2, 0), HOLE);
+  for (float u : {-10.f, 12.f}) h.add(box(b, {u, 0, Z}, {2.2f, 23.8f, 21.3f}, .8f), IRON);
+  h.add(box(b, {1, 0, Z + 20}, {6.5f, 15, 1.4f}, .5f), TEAM);
+  h.add(box(b, {21, 8, Z + 20}, {4.5f, 5, 1.6f}, .5f), DARK);
+  for (float v : {4.f, 20.f}) for (float u : {-10.f, 12.f}) h.add(caps(b, {u, v, Z + 21}, {u, v, Z + 22.4f}, 1.4f), METAL);
+  // drones waiting in the tubes: round noses with a brass ring
+  h.add(ball(t, {27 - o.recoil * .6f, 0, 0}, 6.6f), BRASS);
+  h.add(cylx(t, {24 - o.recoil * .6f, 0, 0}, 7, 1.6f, .4f), METAL);
+  // back: cooling block and cables
+  h.add(box(b, {-20, 0, Z}, {4, 16, 14}, 1.5f), DARK);
+  for (int i = -2; i <= 2; i++) h.add(box(b, {-23, 0, Z + i * 5.5f}, {3, 17.5f, 1.1f}, .5f), METAL);
+  h.cur = p;
+  V k0{-10 - 22 * c, -9, 70 - 22 * s}, k1{-38, -14, 54}, k2{-24, -15, 41};
+  h.add(min(caps(p, k0, k1, 2.4f), caps(p, k1, k2, 2.4f)), RUBBER);
+  // antenna on the turntable, with a small dish
+  V m0{-24, 20, 40}, m1{-26, 22, 88};
+  h.add(caps(p, m0, m1, 1.7f), METAL);
+  h.add(box(p, {-24, 20, 45}, {5, 5, 5}, 1), IRON);
+  V f = p - V{-24, 22, 90}, n = norm({.8f, 0, .6f}); float along = dot(f, n), across = len(f - n * along);
+  h.add(max(fabsf(along - across * across / 26) - .9f, across - 10.5f) * .6f, METAL);
+  h.add(caps(f, {0, 0, 0}, n * 7, 1), DARK);
+  h.add(ball(f, n * 7.5f, 1.9f), BRASS);
+}
+static const float TILT = .72f;
+static Pose droneRaising(float t) { return {1 - sstep(0, .7f, t), TILT * sstep(.3f, 1, t), 0, 0}; }
+static Pose droneShooting(int f) { static const float back[4] = {0, 6, 3.5f, 1.5f}; return {0, TILT, back[f], 0}; }

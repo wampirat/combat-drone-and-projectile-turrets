@@ -6,7 +6,7 @@
 -- A turret with a full field rests. The game reports each mine that is gone, and the turret counts again when too few are left.
 local NEAR, DEPTH, WIDTH = 15, 8, 20 -- tiles; quality moves the far edge, as it does with the range of other turrets
 local REFILL_BELOW, FULL = 12, 20 -- mines in the rectangle, more in a deeper one
-local FLIGHT = 65 -- ticks that a mine needs at most to the far edge
+local FLIGHT = 70 -- ticks that a mine needs at most to the far edge
 local PATIENCE = 300 -- ticks after which a target that was not shot at is given up
 local WAKING = 10 -- ticks
 local AWAKE = 90 -- ticks after which a turret that did not shoot is woken again
@@ -62,6 +62,7 @@ local function free_spot(z, surface, force, mines)
     end
 end
 
+-- status and count: what is shown now. The rules use full and left instead, because a turret without ammo shows nothing.
 local function set_status(data, key, count)
     if data.status == key and data.count == count then return end
     data.status, data.count = key, count
@@ -86,8 +87,9 @@ function M.mine_gone(number)
     for id, direction in pairs(turrets) do
         local data = storage.mine_turrets[id]
         if data and data.full and data.turret.valid and data.turret.direction == direction then
-            set_status(data, "mine-turret-full", data.count - 1)
-            if data.count < data.refill_below then data.next = 0 end
+            data.left = (data.left or 0) - 1
+            if data.left < (data.refill_below or REFILL_BELOW) then data.full, data.next = false, 0
+            elseif data.status == "mine-turret-full" then set_status(data, data.status, data.left) end
         end
     end
 end
@@ -131,8 +133,8 @@ local function work(data, tick)
     elseif #mines < math.floor(REFILL_BELOW * z.share) then data.full = false end
     if data.full then
         set_status(data, "mine-turret-full", #mines)
+        data.left, data.refill_below = #mines, math.floor(REFILL_BELOW * z.share)
         if #data.flying > 0 then return FLIGHT, true end
-        data.refill_below = math.floor(REFILL_BELOW * z.share)
         watch(data, entities)
         return about(300), true -- the mines report when they are gone, this is only for the unforeseen
     end
@@ -160,10 +162,13 @@ function M.rotated(turret)
     if data then data.next = 0 end
 end
 
+-- A turret that is awake sometimes shoots at the target of its neighbour. That mine is on its way too
 function M.shot(shooter)
     local data = shooter and shooter.valid and shooter.unit_number and storage.mine_turrets[shooter.unit_number]
-    if not data or not data.target or not data.target.valid then return end
-    table.insert(data.flying, {x = data.target.position.x, y = data.target.position.y, lands = game.tick + FLIGHT})
+    if not data then return end
+    local target = data.target and data.target.valid and data.target or shooter.shooting_target
+    local spot = target and target.valid and target.position
+    if spot then table.insert(data.flying, {x = spot.x, y = spot.y, lands = game.tick + FLIGHT}) end
     data.last_shot = game.tick
     data.next = data.last_shot + REST
     drop_target(data)

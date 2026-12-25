@@ -222,6 +222,42 @@ end, function(c, x)
     if game.tick > 2000 and game.tick <= 2060 and surface.count_entities_filtered{name = "mine-turret-target", area = {{x - 70, -70}, {x + 70, 70}}} > 0 then c.woke = true end
 end)
 
+-- The field is full, then ammo or power runs out and the mines go one by one. With both back it is filled again, but not while 12 are left.
+for what, stop in pairs{
+    ammo = function(c) c.turret.get_inventory(defines.inventory.turret_ammo).clear() end,
+    power = function(c, x)
+        for _, source in pairs(surface.find_entities_filtered{name = "electric-energy-interface", area = {{x - 70, -70}, {x + 70, 70}}}) do
+            source.power_production, source.electric_buffer_size, source.energy = 0, 1, 0
+        end
+        c.turret.energy = 0
+    end
+} do
+    case("mine turret without " .. what .. " survives the loss of its field", 3900, function(x, c) c.turret = mine_turret(x, 0, 60) end, function(c, x)
+        local wanted = what == "ammo" and 20 or 0
+        check(c.name, c.full == 20 and c.none == 0 and #all_mines(x) == wanted, c.full .. " mines before, " .. c.none .. " after, " .. #all_mines(x) .. " at last")
+    end, function(c, x)
+        local tick, mines = game.tick, all_mines(x)
+        if tick == 1700 then c.full = #mines; stop(c, x) end
+        if tick >= 1710 and tick < 1910 and tick % 10 == 0 and mines[1] then mines[1].destroy() end
+        if tick == 1950 then
+            c.none = #mines
+            if what == "ammo" then c.turret.insert{name = "land-mine-sabot", count = 40} end
+        end
+    end)
+end
+
+case("mine turret that gets ammo back with 12 mines left does not refill", 2400, function(x, c) c.turret = mine_turret(x, 0, 60) end, function(c, x)
+    check(c.name, c.full == 20 and #all_mines(x) == 12, c.full .. " mines before, " .. #all_mines(x) .. " at last")
+end, function(c, x)
+    local mines = all_mines(x)
+    if game.tick == 1700 then
+        c.full = #mines
+        c.turret.get_inventory(defines.inventory.turret_ammo).clear()
+        for i = 1, #mines - 12 do mines[i].destroy() end
+    end
+    if game.tick == 1800 then c.turret.insert{name = "land-mine-sabot", count = 40} end
+end)
+
 case("mine turret does not count mines laid by hand", 2000, function(x, c)
     c.turret, c.laid = mine_turret(x, 0, 40), 0
     for forward = 16, 22, 2 do for aside = -8, 8, 4 do if put("land-mine", x + aside, -forward) then c.laid = c.laid + 1 end end end

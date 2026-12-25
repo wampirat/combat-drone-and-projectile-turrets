@@ -2,3 +2,4 @@
 .factorio-test/
 .factorio-dev/
 .luarc.json
+.claude/worktrees/

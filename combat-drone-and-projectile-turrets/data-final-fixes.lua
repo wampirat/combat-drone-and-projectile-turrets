@@ -10,3 +10,13 @@ for _, technology in pairs(data.raw["technology"]) do
     end
     for _, copy in ipairs(copies) do table.insert(technology.effects, copy) end
 end
+
+-- Only mine turrets shoot at their targets
+for _, type in pairs{"ammo-turret", "electric-turret", "fluid-turret", "artillery-turret", "turret"} do
+    for name, turret in pairs(data.raw[type] or {}) do
+        if name ~= "mine-turret" then
+            turret.ignore_target_mask = turret.ignore_target_mask or {}
+            table.insert(turret.ignore_target_mask, "mine-turret-target")
+        end
+    end
+end

@@ -41,6 +41,7 @@ local function hunt(squad)
     local turret = squad.turret
     local surface, force, position, range = turret.surface, turret.force, turret.position, squad.range
     local nearest = surface.find_nearest_enemy{position = position, max_distance = range, force = force}
+    if nearest and nearest.name == "mine-turret-target" then return end
     for _, robot in pairs(squad.robots) do
         local prey = robot.combat_robot_owner
         if not nearest then prey = turret
@@ -99,6 +100,7 @@ end
 script.on_event(defines.events.on_script_trigger_effect, function(event)
     if event.effect_id == "sabot-opens" then open_casing(event.source_entity)
     elseif event.effect_id == "mine-lands" then mine_turret.landed(event)
+    elseif event.effect_id == "mine-shot" then mine_turret.shot(event.source_entity)
     elseif event.effect_id == "turret-built" then
         local turret = event.source_entity or event.target_entity
         if not (turret and turret.valid) then return end
@@ -107,7 +109,7 @@ script.on_event(defines.events.on_script_trigger_effect, function(event)
     end
 end)
 
-script.on_nth_tick(10, function(event)
+script.on_nth_tick(5, function(event)
     mine_turret.update(event.tick)
     if event.tick % 30 == 0 then frost.update() end
 end)

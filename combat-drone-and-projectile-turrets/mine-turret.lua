@@ -1,11 +1,15 @@
--- A mine turret throws land mines into a rectangle in front of it. The game itself never makes it shoot,
--- because its prototype has no targets: the rectangle, the count and the shots are made here.
+-- A mine turret throws land mines into a rectangle in front of it. The script counts the mines there and marks the spot
+-- for the next one with an invisible target. Only the turret that it is given to shoots at that: aim, recoil, sound,
+-- ammo and power are up to the game. Others do not see it, because it is no military target.
+-- A turret without enemies around sleeps, and only a military target wakes it. So the target is one for a moment before
+-- the first shot. Other turrets ignore it even then, see data-final-fixes.lua, and so do the robots of drone turrets.
 local NEAR, DEPTH, WIDTH = 15, 8, 20 -- tiles; quality moves the far edge, as it does with the range of other turrets
 local REFILL_BELOW, FULL = 12, 20 -- mines in the rectangle, more in a deeper one
-local INTERVAL = 60 -- ticks between shots, not shorter than the flight, so that a mine in the air is counted before the next
-local SPEED = 0.4
+local FLIGHT = 65 -- ticks that a mine needs at most to the far edge
+local PATIENCE = 300 -- ticks after which a target that was not shot at is given up
+local WAKING = 10 -- ticks
+local AWAKE = 90 -- ticks after a shot in which the next one must come, or the turret sleeps
 local SPACING = 2 -- tiles between mines
-local MUZZLE = {distance = 0.44, height = -0.07} -- less the 1 tile that the game draws projectiles above their position
 
 local M = {}
 
@@ -47,30 +51,35 @@ local function free_spot(z, surface, force, mines)
     end
 end
 
-local function throw(turret, z, stack, spot)
-    local surface, position = turret.surface, turret.position
-    turret.energy = turret.energy - turret.prototype.energy_per_shot
-    surface.create_entity{
-        name = "land-mine-sabot", force = turret.force, quality = stack.quality, source = turret, speed = SPEED, target = spot,
-        position = {position.x + z.ahead.x * MUZZLE.distance, position.y + z.ahead.y * MUZZLE.distance * 0.7 + MUZZLE.height}
-    }
-    surface.play_sound{path = "mine-turret-shot", position = position}
-    stack.drain_ammo(1)
-end
-
 local function set_status(turret, key, count)
     turret.custom_status = key and {diode = defines.entity_status_diode[key == "mine-turret-full" and "green" or "yellow"], label = {"entity-status." .. key, count}} or nil
 end
 
-local function work(data)
+local function drop_target(data)
+    if data.target and data.target.valid then data.target.destroy() end
+    data.target = nil
+end
+
+local function work(data, tick)
     local turret = data.turret
-    if not turret.active or turret.to_be_deconstructed() then return end
+    if data.shot or data.target and (not data.target.valid or tick > data.until_tick) then
+        if data.shot and data.target.valid then data.flying = {x = data.target.position.x, y = data.target.position.y, lands = tick + FLIGHT} end
+        data.shot, data.last_shot = nil, tick
+        drop_target(data)
+    end
+    if not turret.active or turret.frozen or turret.to_be_deconstructed() then return drop_target(data) end
+    if data.target then
+        data.target.is_military_target = tick >= data.wake_tick and tick < data.wake_tick + WAKING
+        if tick >= data.wake_tick + WAKING then data.wake_tick = tick + AWAKE end
+        if turret.shooting_target ~= data.target then turret.shooting_target = data.target end
+        return
+    end
     local inventory = turret.get_inventory(defines.inventory.turret_ammo)
-    local stack = inventory and not inventory.is_empty() and inventory[1]
-    if not stack or turret.energy < turret.prototype.energy_per_shot then return set_status(turret) end
+    if not inventory or inventory.is_empty() or turret.energy < turret.prototype.energy_per_shot then return set_status(turret) end
 
     local z = zone(turret.position, turret.direction, turret.quality)
     local mines = mines_in(z, turret.surface, turret.force)
+    if data.flying and data.flying.lands > tick then mines[#mines + 1] = data.flying end
     if #mines >= math.floor(FULL * z.share) then data.full = true
     elseif #mines < math.floor(REFILL_BELOW * z.share) then data.full = false end
     if data.full then return set_status(turret, "mine-turret-full", #mines) end
@@ -78,18 +87,28 @@ local function work(data)
     local spot = free_spot(z, turret.surface, turret.force, mines)
     if not spot then return set_status(turret, "mine-turret-no-room", #mines) end
     set_status(turret)
-    throw(turret, z, stack, spot)
+    data.target, data.until_tick = turret.surface.create_entity{name = "mine-turret-target", position = spot, force = "enemy"}, tick + PATIENCE
+    data.wake_tick = math.max(tick, (data.last_shot or -AWAKE) + AWAKE)
+    data.target.is_military_target = data.wake_tick == tick
+    turret.shooting_target = data.target
 end
 
 function M.built(turret)
     storage.mine_turrets[turret.unit_number] = {turret = turret}
 end
 
+function M.shot(shooter)
+    local data = shooter and shooter.valid and shooter.unit_number and storage.mine_turrets[shooter.unit_number]
+    if data and data.target then data.shot = true end
+end
+
 -- Neighbours take turns, so that they see each other's mines
 function M.update(tick)
     for id, data in pairs(storage.mine_turrets) do
-        if not data.turret.valid then storage.mine_turrets[id] = nil
-        elseif (tick / 10 + id) % (INTERVAL / 10) == 0 then work(data) end
+        if not data.turret.valid then
+            drop_target(data)
+            storage.mine_turrets[id] = nil
+        elseif (tick / 5 + id) % 2 == 0 then work(data, tick) end
     end
 end
 

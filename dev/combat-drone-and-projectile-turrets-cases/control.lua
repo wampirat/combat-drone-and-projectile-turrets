@@ -198,7 +198,7 @@ case("mine turret refills below 12 mines and not before", 2700, function(x, c) c
 end, function(c, x)
     local mines = all_mines(x)
     if game.tick == 1500 then for i = 1, #mines - 12 do mines[i].destroy() end end
-    if game.tick == 1800 then c.at_12 = #mines; mines[1].destroy() end
+    if game.tick == 1800 then c.at_12 = #mines; if mines[1] then mines[1].destroy() end end
 end)
 
 case("thrown mines explode, hurt enemies and leave no ghosts", 1700, function(x, c)
@@ -213,7 +213,8 @@ end, function(c, x)
     if game.tick == 1000 then
         local mines = all_mines(x)
         c.before = #mines
-        c.target = target(mines[1].position.x, mines[1].position.y)
+        local at = mines[1] and mines[1].position or {x = x, y = -19}
+        c.target = target(at.x, at.y)
         local own = put("land-mine", x + 40, 0); own.die("enemy")
         local ghost = surface.find_entities_filtered{type = "entity-ghost", position = {x + 40, 0}, radius = 2}[1]
         c.ghost = ghost ~= nil
@@ -224,6 +225,16 @@ end)
 case("neighbouring mine turrets share their mines", 2000, function(x, c)
     for i = 0, 2 do local t = mine_turret(x, 0, 40); t.teleport{x + i * 2 - 2, 0} end
 end, function(c, x) check(c.name, #all_mines(x) >= 20 and #all_mines(x) <= 26, #all_mines(x) .. " mines from 3 turrets") end)
+
+case("nothing else shoots at the target of a mine turret", 400, function(x, c)
+    c.gun = put("gun-turret", x, 0)
+    c.gun.insert{name = "firearm-magazine", count = 10}
+    c.turrets = {turret("projectile-turret", x + 4, "grenade-sabot", 5), turret("drone-turret", x + 20, "defender-capsule-sabot", 5)}
+    c.target = surface.create_entity{name = "mine-turret-target", position = {x + 6, 10}, force = "enemy"}
+    c.target.is_military_target = true
+end, function(c)
+    check(c.name, c.gun.get_inventory(INV.turret_ammo).get_item_count() == 10 and ammo_left(c.turrets[1]) == 5 and ammo_left(c.turrets[2]) == 5 and c.target.health == c.target.max_health)
+end)
 
 case("mine turret needs power", 480, function(x, c) c.turret = mine_turret(x, 0, 5, true) end,
     function(c) check(c.name, ammo_left(c.turret) == 5) end)

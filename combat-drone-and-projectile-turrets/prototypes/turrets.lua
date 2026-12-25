@@ -1,5 +1,6 @@
 -- The turrets are gun turrets that need power and take encased ammo.
 local sounds = require("prototypes.sounds")
+local util = require("util")
 
 -- Sheets of dev/render: base, raise (8 frames) and shoot (at rest, 3 of recoil, more where a drum turns)
 local function own_graphics(entity, shooting_frames)
@@ -19,15 +20,15 @@ local function own_graphics(entity, shooting_frames)
         return {layers = result}
     end
     entity.prepared_animation = layers("shoot", {frame_sequence = {1}})
+    entity.attacking_animation = layers("shoot", {frame_sequence = shooting_frames})
+    entity.attacking_speed = 1 / entity.attack_parameters.cooldown
     if sheets["raise"] then
         entity.folded_animation = layers("raise", {frame_sequence = {1}})
         entity.preparing_animation = layers("raise", {})
         entity.folding_animation = layers("raise", {run_mode = "backward"})
-        entity.attacking_animation = layers("shoot", {frame_sequence = shooting_frames})
-        entity.attacking_speed = 1 / entity.attack_parameters.cooldown
-    else -- never moves
+    else -- does not fold
         entity.folded_animation = entity.prepared_animation
-        for _, key in pairs{"preparing", "folding", "attacking"} do entity[key .. "_animation"] = nil end
+        entity.preparing_animation, entity.folding_animation = nil, nil
     end
     entity.graphics_set = {base_visualisation = {{animation = layers("base", {direction_count = 1}, {"mask", "low-object"})}}}
     if not feature_flags["freezing"] then return end
@@ -162,10 +163,11 @@ add_turret{
     }
 }
 
--- Faces one of 8 directions and has no targets: mine-turret.lua makes it throw mines into the rectangle in front of it.
+-- Faces one of 8 directions and shoots only at the targets that mine-turret.lua puts into the rectangle in front of it.
 -- The range and the arc are what the game shows while the turret is placed. They end at the far corners of that rectangle.
 add_turret{
     name = "mine-turret",
+    shooting_frames = {2, 3, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1},
     energy_source = {
         type = "electric",
         buffer_capacity = "200kJ",
@@ -178,9 +180,12 @@ add_turret{
         type = "projectile",
         ammo_category = "mine-turret-ammo",
         cooldown = 60,
+        projectile_center = {0, -0.07},
+        projectile_creation_distance = 0.44,
         min_range = 15,
-        range = 25,
-        turn_range = 0.19
+        range = 25.2,
+        turn_range = 0.19,
+        sound = sounds.launch
     },
     crafting_time = 12,
     ingredients = {
@@ -195,6 +200,7 @@ local turret = data.raw["ammo-turret"]["mine-turret"]
 table.insert(turret.flags, "building-direction-8-way")
 turret.turret_base_has_direction = true
 turret.attack_target_mask = {"mine-turret-target"}
+turret.alert_when_attacking = false
 local connector = turret.circuit_connector and turret.circuit_connector[1]
 if connector then
     turret.circuit_connector = {}
@@ -202,6 +208,20 @@ if connector then
 end
 
 data:extend{
-    {type = "trigger-target-type", name = "mine-turret-target"}, -- nothing has this type
-    {type = "sound", name = "mine-turret-shot", category = sounds.launch.category, variations = sounds.launch.variations}
+    {type = "trigger-target-type", name = "mine-turret-target"},
+    {
+        type = "simple-entity-with-force",
+        name = "mine-turret-target",
+        icon = turret.icon,
+        hidden = true,
+        flags = {"placeable-off-grid", "not-on-map", "not-blueprintable", "not-deconstructable", "not-repairable"},
+        selectable_in_game = false,
+        is_military_target = false,
+        allow_run_time_change_of_is_military_target = true,
+        trigger_target_mask = {"mine-turret-target"},
+        max_health = 1000,
+        collision_box = {{-0.1, -0.1}, {0.1, 0.1}},
+        collision_mask = {layers = {}},
+        picture = util.empty_sprite()
+    }
 }

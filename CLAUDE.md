@@ -1,6 +1,6 @@
-# Combat Drone And Projectile Turrets
+# Sabot Turrets
 
-Factorio mod with two electric turrets, a handheld launcher and "encased" (sabot) ammo that lets them fire vanilla grenades, capsules and combat robots.
+Factorio mod, on the portal before 1.1.0 as Combat Drone And Projectile Turrets (the internal name stays), with three electric turrets, a handheld launcher and "encased" (sabot) ammo that lets them fire vanilla grenades, capsules and combat robots.
 
 - Two mods, both folders without a version in their names: `combat-drone-and-projectile-turrets` has the logic, and `combat-drone-and-projectile-turrets-graphics` only pictures. The main mod needs the graphics mod. A change of pictures raises the version of the graphics mod and the dependency in the main one. `dev/PLAN.md` has its contents, the known bugs and the order of work: read it first and keep it up to date.
 - Target: Factorio 2.1.28 and newer. Check every API use in the docs of the installed game, `doc-html\*.json` in the Factorio folder, not from memory.

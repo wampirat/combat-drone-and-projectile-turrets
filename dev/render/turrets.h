@@ -255,4 +255,4 @@ static void mineHead(H& h, V p, const Pose& o) {
   h.add(caps(p, {-4, -30, 62}, {0, -33, 64}, 2), METAL);
 }
 static Pose mineRaising(float) { return {0, .80f, 0, 0}; }
-static Pose mineShooting(int) { return {0, .80f, 0, 0}; }
+static Pose mineShooting(int f) { static const float back[4] = {0, 9, 5.5f, 2}; return {0, .80f, back[f], 0}; }

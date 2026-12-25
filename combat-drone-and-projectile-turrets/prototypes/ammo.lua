@@ -154,6 +154,7 @@ for _, part in ipairs(shot) do
     local delivery = part.action_delivery
     if delivery.type == "projectile" then delivery.projectile, delivery.starting_speed = thrown.name, 0.4 end
 end
+table.insert(shot, {type = "direct", action_delivery = {type = "instant", source_effects = {type = "script", effect_id = "mine-shot"}}})
 
 local item = table.deepcopy(data.raw["item"]["land-mine"])
 item.type = "ammo"

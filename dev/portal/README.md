@@ -2,8 +2,8 @@
 
 | | Main mod | Graphics mod |
 |---|---|---|
-| Title | Combat Drone And Projectile Turrets | Combat Drone And Projectile Turrets - Graphics |
-| Summary | Turrets that hurl grenades, poison capsules, and combat drones directly at approaching biters! | Graphics for Combat Drone And Projectile Turrets. Does nothing on its own. |
+| Title | Sabot Turrets | Sabot Turrets: Graphics |
+| Summary | Turrets that fire grenades, capsules, combat robots and land mines in sabot casings. | Graphics for Sabot Turrets. Does nothing on its own. |
 | Description | `description.md` | `description-graphics.md` |
 | Pictures | `fight.jpg`, `casing.jpg` | none |
 | Category | Content | Internal |

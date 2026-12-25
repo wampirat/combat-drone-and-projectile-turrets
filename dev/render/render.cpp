@@ -71,7 +71,7 @@ struct H {
 };
 struct Pose { float raise = 0, pitch = 0, recoil = 0, turn = 0; };  // raise: 0 up, 1 down in the base
 
-struct Turret { const char* name; void (*base)(H&, V); void (*head)(H&, V, const Pose&); Pose (*raising)(float); Pose (*shooting)(int); int frames; V paint; int dirs = 64; };
+struct Turret { const char* name; void (*base)(H&, V); void (*head)(H&, V, const Pose&); Pose (*raising)(float); Pose (*shooting)(int); int frames; V paint; };
 extern const Turret* T;
 #include "turrets.h"
 #include "items.h"
@@ -79,7 +79,7 @@ extern const Turret* T;
 static const Turret TURRETS[] = {
   {"projectile", projectileBase, projectileHead, projectileRaising, projectileShooting, 7, {.34f, .052f, .026f}},
   {"drone", droneBase, droneHead, droneRaising, droneShooting, 4, {.052f, .060f, .066f}},
-  {"mine", mineBase, mineHead, mineRaising, mineShooting, 1, {.17f, .16f, .045f}, 8},
+  {"mine", mineBase, mineHead, mineRaising, mineShooting, 4, {.17f, .16f, .045f}},
 };
 const Turret* T = TURRETS;
 
@@ -221,7 +221,7 @@ int main(int c, char** v) {
     FILE* o = fopen((out + "/" + mode + ".rgba").c_str(), "wb"); fwrite(b.data(), 1, b.size(), o); fclose(o); return 0;
   } int ss = atoi(v[4]), th = atoi(v[5]), step = c > 6 ? atoi(v[6]) : 1;
   bool frost = mode.size() > 5 && mode.substr(mode.size() - 5) == "frost";
-  int dirs = mode == "base" || mode == "basefrost" || mode == "wreck" ? 1 : mode == "raise" || mode == "foldedfrost" ? 4 : T->dirs, frames = frost || mode == "base" ? 1 : mode == "wreck" ? 2 : mode == "raise" ? 8 : T->frames;
+  int dirs = mode == "base" || mode == "basefrost" || mode == "wreck" ? 1 : mode == "raise" || mode == "foldedfrost" ? 4 : 64, frames = frost || mode == "base" ? 1 : mode == "wreck" ? 2 : mode == "raise" ? 8 : T->frames;
   if (mode != "shoot" && mode != "shootfrost") step = 1;
   const int W = 224, HH = 224, ox = 112, oy = 152, SW = 144, SH = 104, sx0 = 56, sy0 = 56;  // the same in pack.py
   atomic<int> next{0}; vector<thread> pool;

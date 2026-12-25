@@ -1,10 +1,10 @@
 {
   "name": "combat-drone-and-projectile-turrets",
   "version": "1.1.0",
-  "title": "Combat Drone And Projectile Turrets",
+  "title": "Sabot Turrets",
   "author": "wampir",
   "factorio_version": "2.1",
   "dependencies": ["base >= 2.1.28", "combat-drone-and-projectile-turrets-graphics >= 1.0.0", "? quality >= 2.1.28",
         "? space-age >= 2.1.28"],
-  "description": "Turrets that hurl grenades, poison capsules, and combat drones directly at approaching biters!"
+  "description": "Turrets that fire grenades, capsules, combat robots and land mines in sabot casings."
 }

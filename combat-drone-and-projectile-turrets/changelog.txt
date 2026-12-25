@@ -24,6 +24,7 @@ Date: 2026-12-25
   Locale:
     - Corrected the Polish texts and used the capsule names of the game.
   Info:
+    - The mod is now called Sabot Turrets. Saves and updates work as before.
     - Requires Factorio 2.1.28.
     - The graphics are in a mod of their own, which the game downloads together with this one.
 ---------------------------------------------------------------------------------------------------

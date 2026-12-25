@@ -162,11 +162,11 @@ static RGBA shade(const Shot& w, float sx, float sy, RGBA& mask) {
     default: alb = {.004f, .004f, .004f}; bare = alb; spec = 0;
   }
   if (h.m == TEAM && w.item) alb = mix({.60f, .27f, .03f}, {.38f, .16f, .02f}, grime);
-  if (h.m == PAINT && w.item && itemKind == 6) alb = mix({.80f, .25f, .012f}, {.50f, .14f, .01f}, grime);
+  if (h.m == PAINT && w.item && itemKind >= 5) alb = mix({.80f, .25f, .012f}, {.50f, .14f, .01f}, grime);
   float chip = sstep(.57f, .76f, edge * .55f + fine * .62f) * .85f;
   alb = mix(alb, bare, chip);
   float rust = h.m == GLASS || h.m == FLUID || h.m == HOLE || h.m == RUBBER ? 0 : sstep(.47f, .61f, fbm(m * .27f + V{30, 5, 9})) * (paint ? .78f : .6f);
-  bool worn = w.item && itemKind == 6;  // it lies outside
+  bool worn = w.item && (itemKind == 6 || h.of == 2);  // the thrown mine, on the ground or in its casing
   if (worn) rust = sstep(h.m == PAINT ? .56f : paint ? .50f : .42f, h.m == PAINT ? .66f : .60f, fbm(m * .30f + V{30, 5, 9}) + .16f * edge) * .8f;
   else if (w.item) rust *= .4f;  // cleaner, an icon is small
   alb = mix(alb, mix({.21f, .080f, .024f}, {.095f, .040f, .017f}, tiny), rust); spec *= 1 - rust * .7f;

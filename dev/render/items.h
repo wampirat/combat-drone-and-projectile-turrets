@@ -15,36 +15,6 @@ static void sabotHalf(H& h, V p, float side, float gap) {
   V a{p.x + 2, fabsf(p.y), p.z};  // lugs that hold the halves together
   h.add(box({a.x, a.y, a.z}, {-1, R + .5f, 2.4f}, {4, 1.6f, 2}, .6f), METAL);
 }
-static void load(H& h, V p) {
-  float r = hypotf(p.y, p.z), an = atan2f(p.z, p.y);
-  if (itemKind == 1 || itemKind == 2) {
-    float egg = (len({(p.x - 6) * .68f, p.y, p.z}) - 11.6f) * .8f;
-    float su = fabsf(p.x / 6.5f - roundf(p.x / 6.5f)) * 6.5f, sa = fabsf(an / .785f - roundf(an / .785f)) * .785f * r;
-    h.add(egg + .9f * (1 - sstep(.3f, 1.5f, min(su, sa))), LOAD);
-    h.add(cylx(p, {24, 0, 0}, 4.6f, 3.5f), METAL);
-    h.add(beam(p, {27, 0, 3}, {12, 0, 14}, 2, 1, .4f), METAL);
-    h.add(max(fabsf(hypotf(p.x - 28, p.z + 5) - 4.2f) - .9f, fabsf(p.y) - .9f), BRASS);
-  } else if (itemKind == 3) {
-    h.add(cylx(p, {5, 0, 0}, 10.5f, 15, 3), FLUID);
-    for (float u : {-9.f, 5.f, 19.f}) h.add(cylx(p, {u, 0, 0}, 11.6f, 2.1f, .8f), METAL);
-    h.add(max(cylx(p, {5, 0, 0}, 12, 15, 1), min(fabsf(p.y), fabsf(p.z)) - 1.1f), IRON);
-    h.add(cylx(p, {25, 0, 0}, 5, 4, 1), DARK);
-  } else if (itemKind == 4) {
-    h.add(cylx(p, {-1, 0, 0}, 11.5f, 11, 2), IRON);
-    h.add(max(ball({p.x * .8f, p.y, p.z}, {10 * .8f, 0, 0}, 12), 9 - p.x) * .9f, LOAD);
-    h.add(cylx(p, {10, 0, 0}, 12.6f, 1.8f, .8f), METAL);
-    float six = an - PI / 3 * roundf(an / (PI / 3));
-    h.add(len(p - V{17, 9.4f * cosf(an - six), 9.4f * sinf(an - six)}) - 1.6f, METAL);
-    h.add(caps(p, {22, 0, 0}, {30, 0, 0}, 2), METAL);
-    h.add(ball(p, {31, 0, 0}, 2.8f), LOAD);
-  } else if (itemKind == 5) {  // standing on edge, its flat side to the front
-    h.add(cylx(p, {8, 0, 0}, 15.5f, 5, 2), LOAD);
-    h.add(cylx(p, {14, 0, 0}, 8, 2.4f, 1), METAL);
-    h.add(cylx(p, {17, 0, 0}, 4, 1.6f, .8f), BRASS);
-    float q = an - PI / 2 * roundf(an / (PI / 2));
-    h.add(caps({p.x, r * cosf(q), r * sinf(q)}, {12.5f, 12, 0}, {14, 12, 0}, 1.5f), METAL);
-  }
-}
 // A mine that a turret throws, as it lies on the ground: a flat three-sided pyramid, so that nobody takes it for the round mine of the game. armed: dug in
 static V around(V p, int n, float shift) {  // the same for n directions, x points outwards
   float step = 2 * PI / n, r = hypotf(p.x, p.y), q = atan2f(p.y, p.x) - shift; q -= step * roundf(q / step);
@@ -71,6 +41,34 @@ static V turned(V p, float yaw, float pitch, float roll) {
   float s = sinf(yaw), c = cosf(yaw); p = {p.x * c + p.y * s, p.y * c - p.x * s, p.z};
   s = sinf(pitch); c = cosf(pitch); p = {p.x * c + p.z * s, p.y, p.z * c - p.x * s};
   return spin(p, roll);
+}
+static void load(H& h, V p) {
+  float r = hypotf(p.y, p.z), an = atan2f(p.z, p.y);
+  if (itemKind == 1 || itemKind == 2) {
+    float egg = (len({(p.x - 6) * .68f, p.y, p.z}) - 11.6f) * .8f;
+    float su = fabsf(p.x / 6.5f - roundf(p.x / 6.5f)) * 6.5f, sa = fabsf(an / .785f - roundf(an / .785f)) * .785f * r;
+    h.add(egg + .9f * (1 - sstep(.3f, 1.5f, min(su, sa))), LOAD);
+    h.add(cylx(p, {24, 0, 0}, 4.6f, 3.5f), METAL);
+    h.add(beam(p, {27, 0, 3}, {12, 0, 14}, 2, 1, .4f), METAL);
+    h.add(max(fabsf(hypotf(p.x - 28, p.z + 5) - 4.2f) - .9f, fabsf(p.y) - .9f), BRASS);
+  } else if (itemKind == 3) {
+    h.add(cylx(p, {5, 0, 0}, 10.5f, 15, 3), FLUID);
+    for (float u : {-9.f, 5.f, 19.f}) h.add(cylx(p, {u, 0, 0}, 11.6f, 2.1f, .8f), METAL);
+    h.add(max(cylx(p, {5, 0, 0}, 12, 15, 1), min(fabsf(p.y), fabsf(p.z)) - 1.1f), IRON);
+    h.add(cylx(p, {25, 0, 0}, 5, 4, 1), DARK);
+  } else if (itemKind == 4) {
+    h.add(cylx(p, {-1, 0, 0}, 11.5f, 11, 2), IRON);
+    h.add(max(ball({p.x * .8f, p.y, p.z}, {10 * .8f, 0, 0}, 12), 9 - p.x) * .9f, LOAD);
+    h.add(cylx(p, {10, 0, 0}, 12.6f, 1.8f, .8f), METAL);
+    float six = an - PI / 3 * roundf(an / (PI / 3));
+    h.add(len(p - V{17, 9.4f * cosf(an - six), 9.4f * sinf(an - six)}) - 1.6f, METAL);
+    h.add(caps(p, {22, 0, 0}, {30, 0, 0}, 2), METAL);
+    h.add(ball(p, {31, 0, 0}, 2.8f), LOAD);
+  } else if (itemKind == 5) {  // the thrown mine, turned so that its top is seen
+    const float k = .74f; V q = turned(p - V{12, 0, 6}, -.9f, -.75f, 0) * (1 / k);
+    H mine; mine.part = 2; groundMine(mine, {q.y, q.z, 7 - q.x}, false);
+    mine.d *= k; mine.part = h.part; if (mine.d < h.d) h = mine;
+  }
 }
 static void casingItem(H& h, V p, int) { p = turned(p, -.6f, .15f, -.35f); h.cur = p; sabotHalf(h, p, 1, 6); sabotHalf(h, p, -1, 6); }
 static void ammoItem(H& h, V p, int) { p = turned(p, -.75f, .25f, -.5f); h.cur = p; load(h, p); sabotHalf(h, p - V{-9, 0, 0}, -1, 0); }
@@ -112,6 +110,6 @@ static const Item ITEMS[] = {
   {"grenade-sabot", ammoItem, 1, 1, {.075f, .13f, .085f}, 1}, {"cluster-grenade-sabot", ammoItem, 1, 2, {.42f, .04f, .02f}, 1},
   {"poison-capsule-sabot", ammoItem, 1, 3, {.02f, .30f, .62f}, 1}, {"slowdown-capsule-sabot", ammoItem, 1, 3, {.70f, .33f, .01f}, 1},
   {"defender-capsule-sabot", ammoItem, 1, 4, {.05f, .20f, .40f}, 1}, {"distractor-capsule-sabot", ammoItem, 1, 4, {.27f, .38f, .02f}, 1},
-  {"destroyer-capsule-sabot", ammoItem, 1, 4, {.45f, .035f, .015f}, 1}, {"land-mine-sabot", ammoItem, 1, 5, {.10f, .15f, .06f}, 1},
+  {"destroyer-capsule-sabot", ammoItem, 1, 4, {.45f, .035f, .015f}, 1}, {"land-mine-sabot", ammoItem, 1, 5, {.13f, .16f, .06f}, 1},
   {"mine", mineSafe, 1, 6, {.165f, .165f, .062f}, 1}, {"mine-set", mineSet, 1, 6, {.165f, .165f, .062f}, 1},
 };

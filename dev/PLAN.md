@@ -14,6 +14,7 @@ Written on 2026-12-25 for version 1.0.3, the newest on the portal. The bugs B1 t
 | Projectile turret | Electric, range 5 to 25, a shot per second, grenades and capsules |
 | Drone turret | Electric, range 30, a shot every 1.5 s, combat robots |
 | 3 technologies | Capsule launcher, then projectile turret, then drone turret |
+| Space Age (optional) | Works on platforms; on Aquilo the turrets freeze like gun turrets, with frost of their own |
 | Quality (optional mod) | Works with and without Space Age: better turrets reach farther and better ammo does more damage, as in the game. The limit of robots does not grow, decided by the user |
 | 4 `drone-turret-capacity-...` technologies | 5 more robots per drone turret each, counted by the script |
 | 5 `encased-...` technologies | Encased ammo beyond the grenade, each after the launcher and the vanilla technology of its capsule |
@@ -34,11 +35,11 @@ None known. B1 to B12 are fixed in 1.1.0.
 4. **Renders:** skill `turret-graphics`. Final sheets of both turrets are in the mod, after the user approved the drafts, with a mask for the player's colour. The casing is closed around the load from the muzzle on (frames of the projectile's animation) and opens after 7 ticks: `created_effect` starts a delayed trigger, and `control.lua` throws the halves forward, each a little differently. The particle effect of the game cannot do that, its random offset does not turn with the shot. Projectiles are drawn 1 tile above their position, so `projectile_center` is the muzzle less 1 tile. Wrecks, icons and technology pictures are approved and final. The casing is 0.27 tiles wide, so it fits the bores of 0.26 and 0.23, and its load is drawn at 55 %. The user approved the size of the casing.
 5. **Tests:** quality levels and space platforms are checked by `dev/test.ps1`: legendary turrets reach farther, encased grenades grow with quality, both turrets shoot asteroids. Destroyers do not hurt asteroids, which is the same for thrown ones. Left: windows and sounds, by the user in the game.
 6. **Release:** thumbnails, portal texts and pictures are ready in `dev/portal`. Left: the user tries the packages in the game and publishes the graphics mod 1.0.0, then the main mod 1.1.0. "(BETA)" and "WIP" go if the user agrees.
-7. **Mine turret, version 1.2.0:** a third turret, only after 1.1.0 is out. Asked for by the user:
-   - it faces one of 8 directions and throws encased land mines into a rectangle in front of it, some distance away;
-   - it keeps watch over the number of mines there and throws more when there are too few;
-   - mines it has thrown should leave no ghosts when they explode.
-
-   Ideas shown to the user, numbers only as examples, nothing tried in the game: a rectangle of 20 x 8 tiles, 15 tiles away; a script counts all mines of the player in it every few seconds, so neighbouring turrets share them; below 12 it refills to 20; a mine lands on a random free spot; the rectangle is shown when the turret is selected. The diagonal directions need their own counting and drawing. It needs its own model, technology and tests.
+7. **Mine turret and frost, in 1.1.0:** the user wants them before publishing. The rules are done and tested; the pictures wait for the user's OK.
+   - `mine-turret.lua`: a rectangle 15 to 23 tiles ahead and 20 wide, 8 directions. Fewer than 12 mines: refill to 20. All mines of the force in it count, so neighbours share them. A better turret has a deeper field with more mines, because quality moves its far edge as it does with range.
+   - The prototype has no targets, the script makes every shot. The arc that the game shows while placing ends at the far corners of the rectangle; the exact rectangle is drawn while the turret or its ghost is selected.
+   - Thrown mines are `thrown-land-mine`: no ghosts, not in blueprints. A mine without room where it lands falls as an item.
+   - A placed turret cannot be turned, the same as the railgun turret of the game.
+   - Freezing: the heating (50 kW) is copied from the gun turret, so the mod loads after Space Age. The game draws frost on the base; `frost.lua` draws it on the head, because the game has no turning frost.
 
 The user wants two mods, logic and graphics, so that a fix of the logic does not make players download the pictures again. The graphics mod has its own version, starting at 1.0.0, and is published first.

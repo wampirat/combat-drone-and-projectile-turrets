@@ -10,5 +10,8 @@ return {
     ["shoot-mask"] = {width = 80, height = 85, scale = 0.5, shift = {0.0, -0.6953125}, line_length = 51, frame_count = 4, direction_count = 64},
     ["shoot-shadow"] = {width = 55, height = 36, scale = 1, shift = {0.546875, 0.0}, line_length = 74, frame_count = 4, direction_count = 64},
     ["wreck"] = {width = 150, height = 111, scale = 0.5, shift = {0.0, -0.0390625}, line_length = 2, frame_count = 2, direction_count = 1},
-    ["wreck-mask"] = {width = 108, height = 92, scale = 0.5, shift = {0.0, -0.1875}, line_length = 2, frame_count = 2, direction_count = 1}
+    ["wreck-mask"] = {width = 108, height = 92, scale = 0.5, shift = {0.0, -0.1875}, line_length = 2, frame_count = 2, direction_count = 1},
+    ["basefrost"] = {width = 132, height = 101, scale = 0.5, shift = {0.0, -0.0703125}, line_length = 1, frame_count = 1, direction_count = 1},
+    ["foldedfrost"] = {width = 78, height = 79, scale = 0.5, shift = {0.0, -0.5546875}, line_length = 4, frame_count = 1, direction_count = 4},
+    ["shootfrost"] = {width = 90, height = 100, scale = 0.5, shift = {0.0, -0.75}, line_length = 45, frame_count = 1, direction_count = 64}
 }

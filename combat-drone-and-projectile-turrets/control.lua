@@ -1,10 +1,17 @@
 -- Robots of a drone turret hunt enemies in the range of the turret and return to it when there are none.
 -- A turret waits when enough of its robots are alive.
 -- The technologies are in prototypes/technology.lua.
+local mine_turret = require("mine-turret")
+local frost = require("frost")
+
 local MAX_ROBOTS, PER_TECHNOLOGY, TECHNOLOGIES = 10, 5, 4
 
 -- storage.squads: for each turret with living robots, by its unit number: turret, robots, range, waiting
-local function init() storage.squads = storage.squads or {} end
+local function init()
+    storage.squads = storage.squads or {}
+    mine_turret.init()
+    frost.init{"projectile-turret", "drone-turret", "mine-turret"}
+end
 script.on_init(init)
 script.on_configuration_changed(init)
 
@@ -72,9 +79,8 @@ script.on_nth_tick(30, function()
 end)
 
 -- The casing of a shot opens: its halves fly on in the same direction, slower than the load, and drift to the left and right
-script.on_event(defines.events.on_script_trigger_effect, function(event)
-    local load = event.source_entity
-    if event.effect_id ~= "sabot-opens" or not (load and load.valid) then return end
+local function open_casing(load)
+    if not (load and load.valid) then return end
     local angle = load.orientation * 2 * math.pi
     local ahead, right = {x = math.sin(angle), y = -math.cos(angle)}, {x = math.cos(angle), y = math.sin(angle)}
     for side = -1, 1, 2 do
@@ -88,4 +94,24 @@ script.on_event(defines.events.on_script_trigger_effect, function(event)
             frame_speed = 0.2 + 0.6 * math.random()
         }
     end
+end
+
+script.on_event(defines.events.on_script_trigger_effect, function(event)
+    if event.effect_id == "sabot-opens" then open_casing(event.source_entity)
+    elseif event.effect_id == "mine-lands" then mine_turret.landed(event)
+    elseif event.effect_id == "turret-built" then
+        local turret = event.source_entity or event.target_entity
+        if not (turret and turret.valid) then return end
+        frost.built(turret)
+        if turret.name == "mine-turret" then mine_turret.built(turret) end
+    end
 end)
+
+script.on_nth_tick(10, function(event)
+    mine_turret.update(event.tick)
+    if event.tick % 30 == 0 then frost.update() end
+end)
+
+local function show_zone(event) mine_turret.show(game.get_player(event.player_index)) end
+script.on_event(defines.events.on_selected_entity_changed, show_zone)
+script.on_event(defines.events.on_player_rotated_entity, show_zone)

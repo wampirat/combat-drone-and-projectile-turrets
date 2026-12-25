@@ -1,7 +1,7 @@
 // The models of items, for icons and for the halves of the sabot that fall off. Included by render.cpp.
 // They lie around the origin, the long axis is u. itemColour: colour of the load.
 static V itemColour{.3f, .3f, .3f};
-static int itemKind = 0;  // 0 nothing, 1 grenade, 2 cluster grenade, 3 capsule with a fluid, 4 capsule with a robot
+static int itemKind = 0;  // 0 nothing, 1 grenade, 2 cluster grenade, 3 capsule with a fluid, 4 capsule with a robot, 5 land mine
 
 // One half of the casing: a split tube with a pointed nose and a brass band. side: 1 upper, -1 lower half, gap: how far it is open
 static void sabotHalf(H& h, V p, float side, float gap) {
@@ -37,6 +37,12 @@ static void load(H& h, V p) {
     h.add(len(p - V{17, 9.4f * cosf(an - six), 9.4f * sinf(an - six)}) - 1.6f, METAL);
     h.add(caps(p, {22, 0, 0}, {30, 0, 0}, 2), METAL);
     h.add(ball(p, {31, 0, 0}, 2.8f), LOAD);
+  } else if (itemKind == 5) {  // standing on edge, its flat side to the front
+    h.add(cylx(p, {8, 0, 0}, 15.5f, 5, 2), LOAD);
+    h.add(cylx(p, {14, 0, 0}, 8, 2.4f, 1), METAL);
+    h.add(cylx(p, {17, 0, 0}, 4, 1.6f, .8f), BRASS);
+    float q = an - PI / 2 * roundf(an / (PI / 2));
+    h.add(caps({p.x, r * cosf(q), r * sinf(q)}, {12.5f, 12, 0}, {14, 12, 0}, 1.5f), METAL);
   }
 }
 static V turned(V p, float yaw, float pitch, float roll) {
@@ -80,9 +86,9 @@ static void turretItem(H& h, V p, int) {
 struct Item { const char* name; void (*f)(H&, V, int); int frames, kind; V colour; float zoom; };
 static const Item ITEMS[] = {
   {"sabot-casing", casingItem, 1, 0, {0, 0, 0}, 1}, {"capsule-launcher", launcherItem, 1, 0, {0, 0, 0}, .78f}, {"petal", petal, 16, 0, {0, 0, 0}, .32f}, {"flight", flight, 1, 0, {0, 0, 0}, .32f},
-  {"projectile-turret", turretItem, 1, -1, {0, 0, 0}, .44f}, {"drone-turret", turretItem, 1, -2, {0, 0, 0}, .44f},
+  {"projectile-turret", turretItem, 1, -1, {0, 0, 0}, .44f}, {"drone-turret", turretItem, 1, -2, {0, 0, 0}, .44f}, {"mine-turret", turretItem, 1, -3, {0, 0, 0}, .44f},
   {"grenade-sabot", ammoItem, 1, 1, {.075f, .13f, .085f}, 1}, {"cluster-grenade-sabot", ammoItem, 1, 2, {.42f, .04f, .02f}, 1},
   {"poison-capsule-sabot", ammoItem, 1, 3, {.02f, .30f, .62f}, 1}, {"slowdown-capsule-sabot", ammoItem, 1, 3, {.70f, .33f, .01f}, 1},
   {"defender-capsule-sabot", ammoItem, 1, 4, {.05f, .20f, .40f}, 1}, {"distractor-capsule-sabot", ammoItem, 1, 4, {.27f, .38f, .02f}, 1},
-  {"destroyer-capsule-sabot", ammoItem, 1, 4, {.45f, .035f, .015f}, 1},
+  {"destroyer-capsule-sabot", ammoItem, 1, 4, {.45f, .035f, .015f}, 1}, {"land-mine-sabot", ammoItem, 1, 5, {.10f, .15f, .06f}, 1},
 };

@@ -1,7 +1,7 @@
 -- Development-only test of single rules, each on its own spot. Run it through dev/test.ps1.
 -- check(name, ok, detail, bug): with a number from dev/PLAN.md as bug, a failure is reported as KNOWN and does not fail the run.
 -- Remove the number when the bug is fixed.
-local MOD_RECIPE = {["sabot-casing"] = true, ["capsule-launcher"] = true, ["projectile-turret"] = true, ["drone-turret"] = true}
+local MOD_RECIPE = {["sabot-casing"] = true, ["capsule-launcher"] = true, ["projectile-turret"] = true, ["drone-turret"] = true, ["mine-turret"] = true}
 local INV = defines.inventory
 local SPACING = 150
 local surface
@@ -12,8 +12,8 @@ local function check(name, ok, detail, bug)
 end
 local function info(text) log("CASE INFO " .. text) end
 
-local function put(name, x, y, force, quality)
-    local entity = surface.create_entity{name = name, position = {x, y}, force = force or "player", quality = quality, raise_built = true}
+local function put(name, x, y, force, quality, direction)
+    local entity = surface.create_entity{name = name, direction = direction, position = {x, y}, force = force or "player", quality = quality, raise_built = true}
     if not entity then check("place " .. name, false) end
     return entity
 end
@@ -25,8 +25,8 @@ local function target(x, y, name)
     return biter
 end
 
-local function turret(name, x, ammo, count, unpowered, force, quality)
-    local entity = put(name, x, 0, force, quality)
+local function turret(name, x, ammo, count, unpowered, force, quality, direction)
+    local entity = put(name, x, 0, force, quality, direction)
     if not unpowered then
         local source = put("electric-energy-interface", x - 6, 0, force)
         source.power_production, source.electric_buffer_size, source.energy = 1e7, 1e9, 1e9
@@ -168,6 +168,74 @@ for _, ammo in ipairs{"grenade-sabot", "defender-capsule-sabot"} do
 end
 
 -- Better turrets reach farther, and the script must know it. The robots are of the quality of their capsule.
+-- Mine turrets: the rectangle is 15 to 23 tiles ahead and 20 wide
+local function all_mines(x) return surface.find_entities_filtered{type = "land-mine", area = {{x - 70, -70}, {x + 70, 70}}} end
+local function outside(x, direction, far)
+    local angle, count = direction / 16 * 2 * math.pi, 0
+    for _, mine in pairs(all_mines(x)) do
+        local dx, dy = mine.position.x - x, mine.position.y
+        local forward, aside = dx * math.sin(angle) - dy * math.cos(angle), math.abs(dx * math.cos(angle) + dy * math.sin(angle))
+        if forward < 14.5 or forward > (far or 23) + 0.5 or aside > 10.5 then count = count + 1 end
+    end
+    return count
+end
+local function mine_turret(x, direction, count, unpowered, quality)
+    return turret("mine-turret", x, "land-mine-sabot", count, unpowered, nil, quality, direction)
+end
+
+for _, direction in pairs{0, 2, 4, 10} do
+    case("mine turret fills its rectangle, direction " .. direction, 1700, function(x, c)
+        c.turret = mine_turret(x, direction, 40)
+        target(x + 3, 3) -- too near, and no reason to shoot
+    end, function(c, x)
+        check(c.name, #all_mines(x) == 20 and outside(x, direction) == 0 and ammo_left(c.turret) == 20,
+            #all_mines(x) .. " mines, " .. outside(x, direction) .. " outside, " .. ammo_left(c.turret) .. " shots left, faces " .. c.turret.direction)
+    end)
+end
+
+case("mine turret refills below 12 mines and not before", 2700, function(x, c) c.turret = mine_turret(x, 0, 60) end, function(c, x)
+    check(c.name, c.at_12 == 12 and #all_mines(x) == 20, c.at_12 .. " after 300 ticks with 12, " .. #all_mines(x) .. " at last")
+end, function(c, x)
+    local mines = all_mines(x)
+    if game.tick == 1500 then for i = 1, #mines - 12 do mines[i].destroy() end end
+    if game.tick == 1800 then c.at_12 = #mines; mines[1].destroy() end
+end)
+
+case("thrown mines explode, hurt enemies and leave no ghosts", 1700, function(x, c)
+    game.forces.player.create_ghost_on_entity_death = true
+    c.turret, c.targets = mine_turret(x, 0, 10), {}
+end, function(c, x)
+    local ghosts = surface.count_entities_filtered{type = "entity-ghost", area = {{x - 70, -70}, {x + 70, 70}}}
+    check(c.name, c.before == 10 and #all_mines(x) < 10 and c.target.health < c.target.max_health and ghosts == 0,
+        c.before .. " mines before, " .. #all_mines(x) .. " after, " .. ghosts .. " ghosts, health " .. c.target.health)
+    check("a mine laid by hand leaves a ghost", c.ghost)
+end, function(c, x)
+    if game.tick == 1000 then
+        local mines = all_mines(x)
+        c.before = #mines
+        c.target = target(mines[1].position.x, mines[1].position.y)
+        local own = put("land-mine", x + 40, 0); own.die("enemy")
+        local ghost = surface.find_entities_filtered{type = "entity-ghost", position = {x + 40, 0}, radius = 2}[1]
+        c.ghost = ghost ~= nil
+        if ghost then ghost.destroy() end
+    end
+end)
+
+case("neighbouring mine turrets share their mines", 2000, function(x, c)
+    for i = 0, 2 do local t = mine_turret(x, 0, 40); t.teleport{x + i * 2 - 2, 0} end
+end, function(c, x) check(c.name, #all_mines(x) >= 20 and #all_mines(x) <= 26, #all_mines(x) .. " mines from 3 turrets") end)
+
+case("mine turret needs power", 480, function(x, c) c.turret = mine_turret(x, 0, 5, true) end,
+    function(c) check(c.name, ammo_left(c.turret) == 5) end)
+
+case("mine turret spares belts and buildings", 1700, function(x, c)
+    c.turret, c.walls = mine_turret(x, 0, 40), {}
+    for dx = -11, 11 do for y = -24, -16 do c.walls[#c.walls + 1] = put(dx % 2 == 0 and "stone-wall" or "transport-belt", x + dx, y) end end
+end, function(c, x)
+    for _, wall in pairs(c.walls) do c.lost = c.lost or not wall.valid end
+    check(c.name, #all_mines(x) <= 2 and not c.lost and ammo_left(c.turret) >= 38, #all_mines(x) .. " mines, " .. ammo_left(c.turret) .. " shots left")
+end)
+
 if script.active_mods["quality"] then
     case("legendary projectile turret reaches farther", 480, function(x, c)
         c.turret, c.target = turret("projectile-turret", x, "grenade-sabot", 5, false, "player", "legendary"), target(x + 32, 0)
@@ -197,6 +265,15 @@ if script.active_mods["quality"] then
         c.target.health = c.target.max_health
         if game.tick % 30 == 0 then c.most = math.max(c.most, #robots(x)) end
     end)
+
+    case("a legendary mine turret lays legendary mines in a deeper field", 3200, function(x, c)
+        c.turret = mine_turret(x, 0, 100, false, "legendary")
+        c.far = 23 * c.turret.quality.range_multiplier
+    end, function(c, x)
+        local mines, farthest = all_mines(x), 0
+        for _, mine in pairs(mines) do farthest = math.max(farthest, -mine.position.y); c.other = c.other or mine.quality.name ~= "legendary" end
+        check(c.name, not c.other and #mines > 20 and outside(x, 0, c.far) == 0 and farthest > 24, #mines .. " mines up to " .. farthest .. " tiles away")
+    end)
 end
 
 -- On a space platform. Destroyers do not hurt asteroids, in the vanilla game either.
@@ -222,6 +299,36 @@ if script.active_mods["space-age"] then
         end, function(c)
             check(c.name, ammo_left(c.turret) < 10 and (not c.target.valid or c.target.health < c.target.max_health),
                 10 - ammo_left(c.turret) .. " shots, asteroid " .. (c.target.valid and c.target.health .. " of " .. c.target.max_health or "destroyed"))
+        end)
+    end
+
+    for _, warm in pairs{false, true} do
+        case("Aquilo: turrets " .. (warm and "work when heated" or "freeze like gun turrets"), 900, function(x, c)
+            c.surface = game.planets.aquilo.surface or game.planets.aquilo.create_surface()
+            local ground, y = surface, warm and 60 or 0
+            surface = c.surface
+            surface.request_to_generate_chunks({0, y}, 2); surface.force_generate_chunk_requests()
+            local tiles = {}
+            for tx = -25, 25 do for ty = -25, 25 do tiles[#tiles + 1] = {name = "foundation", position = {tx, y + ty}} end end
+            surface.set_tiles(tiles)
+            for _, e in pairs(surface.find_entities_filtered{area = {{-25, y - 25}, {25, y + 25}}}) do e.destroy() end
+            c.turrets = {}
+            for i, name in ipairs{"gun-turret", "projectile-turret", "drone-turret", "mine-turret"} do
+                c.turrets[i] = put(name, i * 4 - 10, y)
+                if warm then local pipe = put("heat-interface", i * 4 - 8.5, y); pipe.set_heat_setting{temperature = 500, mode = "exactly"} end
+            end
+            c.turrets[4].insert{name = "land-mine-sabot", count = 5}
+            local source = put("electric-energy-interface", -8, y + 5)
+            source.power_production, source.electric_buffer_size, source.energy = 1e7, 1e9, 1e9
+            put("substation", 0, y + 5)
+            surface = ground
+        end, function(c)
+            local frozen = {}
+            for i, t in ipairs(c.turrets) do frozen[i] = t.frozen end
+            local same = true
+            for i = 1, 4 do same = same and frozen[i] == not warm end
+            check(c.name, same, frozen)
+            check("Aquilo: the mine turret " .. (warm and "throws when heated" or "does not throw while frozen"), (ammo_left(c.turrets[4]) < 5) == warm, ammo_left(c.turrets[4]) .. " of 5 left")
         end)
     end
 end

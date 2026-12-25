@@ -27,6 +27,7 @@ data:extend{
     },
     {type = "ammo-category", name = "projectile-turret-ammo", icon = icon},
     {type = "ammo-category", name = "drone-turret-ammo", icon = icon},
+    {type = "ammo-category", name = "mine-turret-ammo", icon = icon},
     {
         -- Half of a casing that falls off behind the muzzle, see ammo.lua
         type = "optimized-particle",

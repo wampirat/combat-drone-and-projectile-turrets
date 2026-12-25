@@ -38,6 +38,10 @@ add_ammo_technology("encased-cluster-grenade", "military-4", {"cluster-grenade-s
 add_ammo_technology("encased-defender", "defender", {"defender-capsule-sabot"})
 add_ammo_technology("encased-distractor", "distractor", {"distractor-capsule-sabot"})
 add_ammo_technology("encased-destroyer", "destroyer", {"destroyer-capsule-sabot"})
+add_ammo_technology("encased-land-mine", "land-mine", {"land-mine-sabot"})
+add_technology("mine-turret", picture("mine-turret"), {"projectile-turret", "encased-land-mine"}, 150, 30,
+    {"automation-science-pack", "logistic-science-pack", "military-science-pack"},
+    {"mine-turret"})
 
 -- Read by control.lua, which counts the robots
 for level = 1, 4 do

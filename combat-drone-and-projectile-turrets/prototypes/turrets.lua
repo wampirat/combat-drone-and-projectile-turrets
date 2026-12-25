@@ -1,4 +1,4 @@
--- Both turrets are gun turrets that need power and take encased ammo.
+-- The turrets are gun turrets that need power and take encased ammo.
 local sounds = require("prototypes.sounds")
 
 -- Sheets of dev/render: base, raise (8 frames) and shoot (at rest, 3 of recoil, more where a drum turns)
@@ -18,13 +18,34 @@ local function own_graphics(entity, shooting_frames)
         end
         return {layers = result}
     end
-    entity.folded_animation = layers("raise", {frame_sequence = {1}})
-    entity.preparing_animation = layers("raise", {})
-    entity.folding_animation = layers("raise", {run_mode = "backward"})
     entity.prepared_animation = layers("shoot", {frame_sequence = {1}})
-    entity.attacking_animation = layers("shoot", {frame_sequence = shooting_frames})
-    entity.attacking_speed = 1 / entity.attack_parameters.cooldown
-    entity.graphics_set = {base_visualisation = {animation = layers("base", {direction_count = 1}, {"mask", "low-object"})}}
+    if sheets["raise"] then
+        entity.folded_animation = layers("raise", {frame_sequence = {1}})
+        entity.preparing_animation = layers("raise", {})
+        entity.folding_animation = layers("raise", {run_mode = "backward"})
+        entity.attacking_animation = layers("shoot", {frame_sequence = shooting_frames})
+        entity.attacking_speed = 1 / entity.attack_parameters.cooldown
+    else -- never moves
+        entity.folded_animation = entity.prepared_animation
+        for _, key in pairs{"preparing", "folding", "attacking"} do entity[key .. "_animation"] = nil end
+    end
+    entity.graphics_set = {base_visualisation = {{animation = layers("base", {direction_count = 1}, {"mask", "low-object"})}}}
+    if not feature_flags["freezing"] then return end
+
+    -- Frost: the game draws it on the base of a frozen turret, frost.lua on the head
+    local function frost(sheet)
+        local layer = table.deepcopy(sheets[sheet])
+        layer.filename = folder .. sheet .. ".png"
+        return layer
+    end
+    table.insert(entity.graphics_set.base_visualisation, {animation = frost("basefrost"), draw_when_not_frozen = false, render_layer = "object", secondary_draw_order = -1}) -- over the shadow of the head
+    for sheet, look in pairs{foldedfrost = "folded", shootfrost = "raised"} do
+        if sheets[sheet] then
+            local animation = frost(sheet)
+            animation.type, animation.name = "rotated-animation", entity.name .. "-frost-" .. look
+            data:extend{animation}
+        end
+    end
 end
 
 local function add_remnants(name, icon)
@@ -57,6 +78,7 @@ local function add_turret(spec)
     entity.energy_source = spec.energy_source
     entity.energy_per_shot = spec.energy_per_shot
     entity.attack_parameters = spec.attack_parameters
+    entity.created_effect = {type = "direct", action_delivery = {type = "instant", source_effects = {type = "script", effect_id = "turret-built"}}}
     own_graphics(entity, spec.shooting_frames)
 
     add_remnants(spec.name, entity.icon)
@@ -138,4 +160,48 @@ add_turret{
         {type = "item", name = "advanced-circuit", amount = 5},
         {type = "item", name = "flying-robot-frame", amount = 2}
     }
+}
+
+-- Faces one of 8 directions and has no targets: mine-turret.lua makes it throw mines into the rectangle in front of it.
+-- The range and the arc are what the game shows while the turret is placed. They end at the far corners of that rectangle.
+add_turret{
+    name = "mine-turret",
+    energy_source = {
+        type = "electric",
+        buffer_capacity = "200kJ",
+        input_flow_limit = "50kW",
+        drain = "5kW",
+        usage_priority = "secondary-input"
+    },
+    energy_per_shot = "20kJ",
+    attack_parameters = {
+        type = "projectile",
+        ammo_category = "mine-turret-ammo",
+        cooldown = 60,
+        min_range = 15,
+        range = 25,
+        turn_range = 0.19
+    },
+    crafting_time = 12,
+    ingredients = {
+        {type = "item", name = "capsule-launcher", amount = 1},
+        {type = "item", name = "gun-turret", amount = 1},
+        {type = "item", name = "steel-plate", amount = 10},
+        {type = "item", name = "electronic-circuit", amount = 10}
+    }
+}
+
+local turret = data.raw["ammo-turret"]["mine-turret"]
+table.insert(turret.flags, "building-direction-8-way")
+turret.turret_base_has_direction = true
+turret.attack_target_mask = {"mine-turret-target"}
+local connector = turret.circuit_connector and turret.circuit_connector[1]
+if connector then
+    turret.circuit_connector = {}
+    for i = 1, 8 do turret.circuit_connector[i] = connector end
+end
+
+data:extend{
+    {type = "trigger-target-type", name = "mine-turret-target"}, -- nothing has this type
+    {type = "sound", name = "mine-turret-shot", category = sounds.launch.category, variations = sounds.launch.variations}
 }

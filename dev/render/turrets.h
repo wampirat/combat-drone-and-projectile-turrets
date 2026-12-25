@@ -182,3 +182,77 @@ static void droneHead(H& h, V p, const Pose& o) {
 static const float TILT = .72f;
 static Pose droneRaising(float t) { return {1 - sstep(0, .7f, t), TILT * sstep(.3f, 1, t), 0, 0}; }
 static Pose droneShooting(int f) { static const float back[4] = {0, 6, 3.5f, 1.5f}; return {0, TILT, back[f], 0}; }
+
+// ---- mine turret: a mortar on a round table, with stacks of land mines standing around it
+static void mineDisc(H& h, V p, V c) {  // a land mine lying flat, 9 high
+  h.add(cylz(p, c + V{0, 0, 3.4f}, 13.5f, 3.4f, 1.6f), GREEN);
+  h.add(cylz(p, c + V{0, 0, 7}, 6.5f, 1.8f, .8f), METAL);
+}
+static void mineBase(H& h, V p) {
+  V a = quarter(p), s{a.x, fabsf(a.y), a.z}, d = diagonal(p), e{d.x, fabsf(d.y), d.z};
+  float r = hypotf(p.x, p.y);
+  // eight-sided armoured table
+  float edge = max(fabsf(a.x), d.x) + .16f * p.z;
+  float body = max(max(edge - 47, d.x + .16f * p.z - 47), fabsf(p.z - 12) - 12);
+  h.add(max(body * .9f, -cylz(p, {0, 0, 26}, 35, 12, 0)), r < 36 && p.z < 23 ? DARK : PAINT);
+  h.add(max(cylz(p, {0, 0, 25}, 41, 3, 1), -cylz(p, {0, 0, 25}, 34, 9, 0)), METAL);
+  float an = atan2f(p.y, p.x), k = PI / 8, six = an - k * roundf(an / k);
+  h.add(caps({r * cosf(six), r * sinf(six), p.z}, {38, 0, 27}, {38, 0, 29}, 1.7f), IRON);
+  // wide pads on the four sides, on a hinged arm
+  h.add(beam(s, {40, 0, 19}, {58, 0, 6}, 9, 4, 1.5f), IRON);
+  h.add(beam(s, {44, 0, 20}, {56, 0, 11}, 5.5f, 3.6f, 1), TEAM);
+  h.add(box(s, {61, 0, 3}, {7, 17, 3}, 1.5f), IRON);
+  h.add(cyly(s, {58, 0, 7}, 3.4f, 12), METAL);
+  h.add(bolt(s, {62, 12.5f, 5.6f}), METAL);
+  // on the corners a tray with a stack of three mines, held by two posts
+  h.add(box(e, {56, 0, 4}, {15, 13, 2.5f}, 1.5f), IRON);
+  for (int i = 0; i < 3; i++) mineDisc(h, d, {56, 0, 6.5f + 8.2f * i});
+  h.add(caps(e, {56, 14.6f, 4}, {56, 14.6f, 29}, 1.6f), METAL);
+  // cable box, on the south side
+  h.add(box(p, {25, 48, 8}, {6, 6, 6}, 1.2f), GREEN);
+  V c0{25, 53, 8}, c1{31, 66, 3}, c2{24, 76, 2};
+  h.add(min(caps(p, c0, c1, 2.4f), caps(p, c1, c2, 2.4f)), RUBBER);
+}
+
+static void mineHead(H& h, V p, const Pose& o) {
+  h.cur = p;
+  float g = box(p, {4, 0, 68}, {58, 42, 56}, 0); if (g > 14) { h.add(g, IRON); return; }
+  V a{p.x, fabsf(p.y), p.z};
+  h.add(cylz(p, {0, 0, 28}, 33, 4), IRON);
+  h.add(cylz(p, {0, 0, 33}, 26, 2.5f), METAL);
+  // two strong cheeks that carry the tube
+  h.add(beam(a, {-20, 23, 33}, {-6, 23, 62}, 3.2f, 9, 1.2f), PAINT);
+  h.add(beam(a, {14, 23, 33}, {-4, 23, 62}, 3.2f, 6, 1.2f), PAINT);
+  h.add(box(a, {-4, 27, 42}, {9, 1.6f, 6}, .8f), TEAM);
+  for (float u : {-11.f, 3.f}) h.add(caps(a, {u, 28, 46}, {u, 29.6f, 46}, 1.4f), METAL);
+  h.add(cyly(a, {-6, 24, 62}, 9, 6), METAL);
+  h.add(cyly(a, {-6, 30.5f, 62}, 5, 2), DARK);
+
+  // the short wide tube
+  float s = sinf(o.pitch), c = cosf(o.pitch), x = p.x + 6, z = p.z - 62;
+  V m{x * c + z * s + o.recoil, p.y, z * c - x * s}, b{m.x, fabsf(m.y), m.z}; h.cur = m;
+  float bore = cylx(m, {40, 0, 0}, 11.5f, 26, 0);
+  h.add(max(cylx(m, {14, 0, 0}, 16, 32, 1.5f), -bore), IRON);
+  h.add(max(cylx(m, {44, 0, 0}, 19, 5, 1.8f), -bore), METAL);
+  h.add(cylx(m, {17, 0, 0}, 11.5f, 2, 0), HOLE);
+  h.add(max(cylx(m, {30, 0, 0}, 17.2f, 4, .5f), -bore), TEAM);
+  for (float u : {8.f, 15.f, 22.f}) h.add(cylx(m, {u, 0, 0}, 17.4f, 1.5f, .7f), DARK);
+  h.add(box(m, {-16, 0, 0}, {11, 17, 17}, 4), PAINT);
+  h.add(cylx(m, {-28, 0, 0}, 11, 3, 1), METAL);
+  h.add(cylx(m, {-32, 0, 0}, 5, 2.5f, 1), DARK);
+  for (float u : {-22.f, -10.f}) h.add(caps(b, {u, 11, 16.5f}, {u, 11, 18}, 1.5f), METAL);
+  // recoil cylinders on top
+  h.add(caps(b, {-12, 8, 20}, {12, 8, 20}, 3.6f), DARK);
+  h.add(caps(b, {12, 8, 20}, {40, 8, 20}, 1.8f), METAL);
+  // elevating ram between the cheeks
+  h.cur = p;
+  V foot{22, 0, 36}, lift{-6 + 20 * c + 15 * s, 0, 62 + 20 * s - 15 * c};
+  h.add(caps(p, foot, lift, 3), METAL);
+  h.add(caps(p, foot, foot + (lift - foot) * .55f, 5), DARK);
+  // sight on the left cheek
+  h.add(box(p, {2, -33, 66}, {6, 3.4f, 4}, 1), IRON);
+  h.add(cylx(p, {8.5f, -33, 66}, 2.6f, 1.4f, .4f), GLASS);
+  h.add(caps(p, {-4, -30, 62}, {0, -33, 64}, 2), METAL);
+}
+static Pose mineRaising(float) { return {0, .80f, 0, 0}; }
+static Pose mineShooting(int) { return {0, .80f, 0, 0}; }

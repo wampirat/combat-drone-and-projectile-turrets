@@ -6,6 +6,7 @@ from PIL import Image, ImageFilter
 
 items, mod = sys.argv[1:3]
 TECHNOLOGY = {"capsule-launcher": "capsule-launcher", "projectile-turret": "projectile-turret", "drone-turret": "drone-turret",
+              "mine-turret": "mine-turret", "land-mine-sabot": "encased-land-mine",
               "poison-capsule-sabot": "encased-capsules", "cluster-grenade-sabot": "encased-cluster-grenade",
               "defender-capsule-sabot": "encased-defender", "distractor-capsule-sabot": "encased-distractor",
               "destroyer-capsule-sabot": "encased-destroyer"}

@@ -1,5 +1,5 @@
 // Renders the turrets of the mod as Factorio draws them. See README.md.
-// Usage: render <projectile|drone|item> <base|raise|shoot|wreck, or the name of an item> <out dir> <samples per axis> <threads> [every n-th direction]
+// Usage: render <projectile|drone|mine|item> <base|raise|shoot|wreck|basefrost|foldedfrost|shootfrost, or the name of an item> <out dir> <samples per axis> <threads> [every n-th direction]
 // Writes for each frame raw files <mode>-<direction>-<frame>.rgba (picture), .mask (player colour) and .shadow (half size).
 // Units: 64 = one tile. World: x to the east, y to the south, z up. Head: u forward, v to its side, z up.
 #include <atomic>
@@ -71,7 +71,7 @@ struct H {
 };
 struct Pose { float raise = 0, pitch = 0, recoil = 0, turn = 0; };  // raise: 0 up, 1 down in the base
 
-struct Turret { const char* name; void (*base)(H&, V); void (*head)(H&, V, const Pose&); Pose (*raising)(float); Pose (*shooting)(int); int frames; V paint; };
+struct Turret { const char* name; void (*base)(H&, V); void (*head)(H&, V, const Pose&); Pose (*raising)(float); Pose (*shooting)(int); int frames; V paint; int dirs = 64; };
 extern const Turret* T;
 #include "turrets.h"
 #include "items.h"
@@ -79,10 +79,11 @@ extern const Turret* T;
 static const Turret TURRETS[] = {
   {"projectile", projectileBase, projectileHead, projectileRaising, projectileShooting, 7, {.34f, .052f, .026f}},
   {"drone", droneBase, droneHead, droneRaising, droneShooting, 4, {.052f, .060f, .066f}},
+  {"mine", mineBase, mineHead, mineRaising, mineShooting, 1, {.17f, .16f, .045f}, 8},
 };
 const Turret* T = TURRETS;
 
-struct Shot { float s, c; Pose pose; bool head, base; const Item* item = nullptr; int frame = 0; bool wreck = false; };
+struct Shot { float s, c; Pose pose; bool head, base; const Item* item = nullptr; int frame = 0; bool wreck = false, frost = false; };
 static H scene(const Shot& w, V p) {
   H h; h.cur = p;
   if (w.item) { h.part = 1; w.item->f(h, p, w.frame); return h; }
@@ -118,6 +119,7 @@ static RGBA shade(const Shot& w, float sx, float sy, RGBA& mask) {
     h = scene(w, p); if (h.d < .1f) { hit = true; break; }
     t += h.d * .85f;
   }
+  if (!hit && w.frost) return {0, 0, 0, 0};
   if (!hit) {  // dirt and contact shadow around the base
     if (w.head || w.item) return {0, 0, 0, 0};
     V g{sx, sy / K, 0}; float e = max(0.f, scene(w, g).d) * (w.wreck ? 2 : 1);
@@ -131,6 +133,18 @@ static RGBA shade(const Shot& w, float sx, float sy, RGBA& mask) {
   float sh = shadowRay(w, p + n * .6f, L, 9, 130), k = 1, acc = 0;
   for (int i = 1; i <= 4; i++) { float r = i * 2.8f; acc += max(0.f, r - D(p + n * r)) / r * k; k *= .72f; }
   float ao = cl(1 - acc * .46f);
+  if (w.frost) {  // only the snow that lies on top, and the frost on the sides
+    if (h.m == HOLE) return {0, 0, 0, 0};
+    V q = p * .11f; float big = fbm(q), small = fbm(p * .5f);
+    float rim = cl((D(p - n * 1.6f) + 1.6f) / 1.3f);
+    float snow = sstep(.62f, .84f, n.z * .85f + 1.5f * (big - .5f) + .5f * (small - .5f) + .22f * rim + (h.of ? .12f : 0)) * sstep(.25f, .6f, ao + .3f * small);
+    float rime = sstep(.40f, .68f, fbm(p * .2f + V{9, 2, 5})) * (.25f + .45f * small);
+    float lit = cl(dot(n, L)) * sh, sky = .5f + .5f * n.z;
+    V alb = mix({.26f, .38f, .50f}, {.60f, .67f, .76f}, max(snow, .35f * small)) * (.78f + .35f * small);
+    V c = alb * (V{1.25f, 1.2f, 1.12f} * lit + V{.42f, .52f, .66f} * (sky * (.35f + .65f * ao))) * (h.of ? 1.f : 1.1f);
+    auto t = [](float x) { return powf(cl(x * 1.05f), 1 / 2.2f); };
+    return {t(c.x), t(c.y), t(c.z), cl(max(snow * .96f, rime))};
+  }
   V m = h.q; float grime = fbm(m * .09f), fine = fbm(m * .55f), tiny = noise(m * 1.3f), edge = cl((D(p - n * 1.6f) + 1.6f) / 1.3f);
   V alb, bare{.42f, .40f, .37f}; float spec = .3f, gloss = 24, metal = 0; bool paint = false;
   switch (h.m) {
@@ -206,14 +220,15 @@ int main(int c, char** v) {
     for (auto& t : pool) t.join();
     FILE* o = fopen((out + "/" + mode + ".rgba").c_str(), "wb"); fwrite(b.data(), 1, b.size(), o); fclose(o); return 0;
   } int ss = atoi(v[4]), th = atoi(v[5]), step = c > 6 ? atoi(v[6]) : 1;
-  int dirs = mode == "base" || mode == "wreck" ? 1 : mode == "raise" ? 4 : 64, frames = mode == "base" ? 1 : mode == "wreck" ? 2 : mode == "raise" ? 8 : T->frames;
-  if (mode != "shoot") step = 1;
+  bool frost = mode.size() > 5 && mode.substr(mode.size() - 5) == "frost";
+  int dirs = mode == "base" || mode == "basefrost" || mode == "wreck" ? 1 : mode == "raise" || mode == "foldedfrost" ? 4 : T->dirs, frames = frost || mode == "base" ? 1 : mode == "wreck" ? 2 : mode == "raise" ? 8 : T->frames;
+  if (mode != "shoot" && mode != "shootfrost") step = 1;
   const int W = 224, HH = 224, ox = 112, oy = 152, SW = 144, SH = 104, sx0 = 56, sy0 = 56;  // the same in pack.py
   atomic<int> next{0}; vector<thread> pool;
   for (int i = 0; i < th; i++) pool.emplace_back([&] {
     for (int j; (j = next++) < dirs / step * frames;) {
       int dir = j / frames * step, f = j % frames; float a = 2 * PI * dir / dirs;
-      Shot w{sinf(a), cosf(a), mode == "raise" ? T->raising(f / (frames - 1.f)) : mode == "shoot" ? T->shooting(f) : Pose{}, mode != "base" && mode != "wreck", true}; w.wreck = mode == "wreck"; w.frame = w.wreck ? f : 0;
+      Shot w{sinf(a), cosf(a), mode == "raise" ? T->raising(f / (frames - 1.f)) : mode == "foldedfrost" ? T->raising(0) : mode == "shoot" || mode == "shootfrost" ? T->shooting(f) : Pose{}, mode != "base" && mode != "basefrost" && mode != "wreck", true}; w.frost = frost; w.wreck = mode == "wreck"; w.frame = w.wreck ? f : 0;
       vector<unsigned char> b(W * HH * 4), k(W * HH * 4), g(SW * SH);
       auto put = [&](vector<unsigned char>& t, int at, RGBA s, int n) {
         if (s.a <= 0) return;
@@ -228,14 +243,14 @@ int main(int c, char** v) {
         }
         put(b, (y * W + x) * 4, s, ss * ss); put(k, (y * W + x) * 4, u, ss * ss);
       }
-      Shot only = w; only.base = !w.head;
+      Shot only = w; if (frost) goto write; only.base = !w.head;
       for (int y = 0; y < SH; y++) for (int x = 0; x < SW; x++) {
         float s = 0; for (int n = 0; n < 4; n++) s += ground(only, (x + n % 2 * .5f + .25f - sx0) * 2, (y + n / 2 * .5f + .25f - sy0) * 2);
         g[y * SW + x] = 255 * s / 4;
       }
-      char name[64]; snprintf(name, 64, "/%s-%02d-%d.", mode.c_str(), dir, f);
+      write: char name[64]; snprintf(name, 64, "/%s-%02d-%d.", mode.c_str(), dir, f);
       auto save = [&](const char* e, vector<unsigned char>& t) { FILE* o = fopen((out + name + e).c_str(), "wb"); fwrite(t.data(), 1, t.size(), o); fclose(o); };
-      save("rgba", b); save("mask", k); save("shadow", g);
+      save("rgba", b); if (!frost) { save("mask", k); save("shadow", g); }
     }
   });
   for (auto& t : pool) t.join();

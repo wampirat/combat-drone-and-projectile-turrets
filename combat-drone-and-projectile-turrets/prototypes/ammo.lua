@@ -130,3 +130,54 @@ for _, entry in ipairs(ammo) do
         }
     }
 end
+
+-- Land mines are no capsules. Whoever shoots them, control.lua places the mine where it lands.
+local mine = table.deepcopy(data.raw["land-mine"]["land-mine"])
+mine.name = "thrown-land-mine"
+mine.localised_name = {"entity-name.land-mine"}
+mine.localised_description = {"entity-description.land-mine"}
+mine.create_ghost_on_death = false
+mine.hidden_in_factoriopedia = true
+table.insert(mine.flags, "not-blueprintable")
+
+local thrown = table.deepcopy(data.raw["projectile"]["grenade"])
+thrown.name = "land-mine-sabot"
+thrown.action = {{type = "direct", action_delivery = {type = "instant", target_effects = {{type = "script", effect_id = "mine-lands"}}}}}
+thrown.animation = table.deepcopy(mine.picture_safe)
+shrink(thrown.animation)
+shrink(thrown.shadow)
+thrown.animation = encased(thrown.animation)
+thrown.created_effect = {type = "direct", action_delivery = {type = "delayed", delayed_trigger = "sabot-opens"}}
+
+local shot = table.deepcopy(data.raw["capsule"]["grenade"].capsule_action.attack_parameters.ammo_type.action)
+for _, part in ipairs(shot) do
+    local delivery = part.action_delivery
+    if delivery.type == "projectile" then delivery.projectile, delivery.starting_speed = thrown.name, 0.4 end
+end
+
+local item = table.deepcopy(data.raw["item"]["land-mine"])
+item.type = "ammo"
+item.name = thrown.name
+item.place_result = nil
+item.icon = "__combat-drone-and-projectile-turrets-graphics__/graphics/icons/land-mine-sabot.png"
+item.icon_size = 64
+item.order = item.order .. "[sabot]"
+item.ammo_category = "mine-turret-ammo"
+item.ammo_type = {target_type = "position", action = shot}
+
+data:extend{
+    mine,
+    thrown,
+    item,
+    {
+        type = "recipe",
+        name = item.name,
+        enabled = false,
+        energy_required = 0.5,
+        ingredients = {
+            {type = "item", name = "land-mine", amount = 1},
+            {type = "item", name = "sabot-casing", amount = 1}
+        },
+        results = {{type = "item", name = item.name, amount = 1}}
+    }
+}

@@ -10,7 +10,7 @@ data:extend{
         icon = "__combat-drone-and-projectile-turrets-graphics__/graphics/icons/capsule-launcher.png",
         attack_parameters = {
             type = "projectile",
-            ammo_categories = {"projectile-turret-ammo", "drone-turret-ammo"},
+            ammo_categories = {"projectile-turret-ammo", "drone-turret-ammo", "mine-turret-ammo"},
             cooldown = 30,
             movement_slow_down_factor = 0.1,
             projectile_creation_distance = 0.6,

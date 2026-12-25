@@ -37,9 +37,11 @@ def load(path, ext):
 
 
 parts = []
-for mode in "base", "raise", "shoot", "wreck":
-    for ext in ("rgba", "mask") if mode == "wreck" else ("rgba", "mask", "shadow"):
+for mode in "base", "raise", "shoot", "wreck", "basefrost", "foldedfrost", "shootfrost":
+    for ext in ("rgba",) if "frost" in mode else ("rgba", "mask") if mode == "wreck" else ("rgba", "mask", "shadow"):
         files = sorted(glob.glob(os.path.join(frames, f"{mode}-*.{ext}")))
+        if not files:  # the mine turret does not fold
+            continue
         images = [load(f, ext) for f in files]
         count = len({os.path.basename(f).split("-")[2] for f in files})
         size, origin, scale = (SHADOW_SIZE, SHADOW_ORIGIN, 1) if ext == "shadow" else (SIZE, ORIGIN, .5)

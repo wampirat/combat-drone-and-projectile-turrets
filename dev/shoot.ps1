@@ -6,6 +6,7 @@ touching your normal saves, mods or settings. Everything it writes goes to .fact
   .\dev\shoot.ps1 -Zoom 4 -At 300               larger, at another moment
   .\dev\shoot.ps1 -Mod <folder>                 another copy of the mod
   .\dev\shoot.ps1 -Scene <folder> -Ticks 800    own scene mod instead of the standard one
+  .\dev\shoot.ps1 -SpaceAge                     with Space Age, for scenes on other planets
 #>
 param(
     [int]$Zoom = 2,
@@ -13,6 +14,7 @@ param(
     [string]$Mod,
     [string]$Scene = "$PSScriptRoot\combat-drone-and-projectile-turrets-shots",
     [int]$Ticks = 0,
+    [switch]$SpaceAge,
     [string]$FactorioExe = $env:FACTORIO_EXE,
     [int]$TimeoutSec = 400
 )
@@ -43,7 +45,7 @@ Copy-Item $Scene $copy -Recurse
 
 foreach ($src in $modDir.FullName, $graphics, $copy) { New-Item -ItemType Junction -Path "$d\mods\$(Split-Path $src -Leaf)" -Target $src | Out-Null }
 $list = @('base', $name, "$name-graphics", $sceneName | ForEach-Object { @{name = $_; enabled = $true } })
-foreach ($m in 'elevated-rails', 'quality', 'recycler', 'space-age') { $list += @{name = $m; enabled = $false } }
+foreach ($m in 'elevated-rails', 'quality', 'recycler', 'space-age') { $list += @{name = $m; enabled = [bool]$SpaceAge } }
 [IO.File]::WriteAllText("$d\mods\mod-list.json", (@{mods = $list } | ConvertTo-Json -Depth 4))
 [IO.File]::WriteAllText("$d\config.ini", "[path]`nread-data=$data`nwrite-data=$($d -replace '\\', '/')`n[graphics]`nfull-screen=false`n[other]`ncache-prototype-data=true`n")
 

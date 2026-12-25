@@ -1,0 +1,9 @@
+{
+  "name": "combat-drone-and-projectile-turrets-cases",
+  "version": "0.0.1",
+  "title": "Combat turrets tests",
+  "author": "wampir",
+  "factorio_version": "2.1",
+  "dependencies": ["base >= 2.1.28", "combat-drone-and-projectile-turrets"],
+  "description": "Development only. Checks single rules. Not part of the released mod."
+}

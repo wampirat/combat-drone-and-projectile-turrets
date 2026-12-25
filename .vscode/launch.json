@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "factorio",
+      "request": "launch",
+      "name": "Factorio: base + this mod",
+      "preLaunchTask": "dev: prepare mods folder",
+      "factorioArgs": ["--mod-directory", "${workspaceFolder}/.factorio-dev/mods"]
+    }
+  ]
+}

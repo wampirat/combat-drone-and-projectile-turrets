@@ -1,0 +1,184 @@
+-- Development-only test of single rules, each on its own spot. Run it through dev/test.ps1.
+-- check(name, ok, detail, bug): with a number from dev/PLAN.md as bug, a failure is reported as KNOWN and does not fail the run.
+-- Remove the number when the bug is fixed.
+local MOD_RECIPE = {["sabot-casing"] = true, ["capsule-launcher"] = true, ["projectile-turret"] = true, ["drone-turret"] = true}
+local INV = defines.inventory
+local SPACING = 150
+local surface
+
+local function check(name, ok, detail, bug)
+    local result = ok and "PASS " or bug and "KNOWN " .. bug .. " " or "FAIL "
+    log("CASE " .. result .. name .. (detail ~= nil and detail ~= "" and " [" .. (type(detail) == "table" and serpent.line(detail) or tostring(detail)) .. "]" or ""))
+end
+local function info(text) log("CASE INFO " .. text) end
+
+local function put(name, x, y, force)
+    local entity = surface.create_entity{name = name, position = {x, y}, force = force or "player", raise_built = true}
+    if not entity then check("place " .. name, false) end
+    return entity
+end
+
+-- An enemy that stands still
+local function target(x, y, name)
+    local biter = put(name or "behemoth-biter", x, y, "enemy")
+    biter.disabled_by_script = true
+    return biter
+end
+
+local function turret(name, x, ammo, count, unpowered)
+    local entity = put(name, x, 0)
+    if not unpowered then
+        local source = put("electric-energy-interface", x - 6, 0)
+        source.power_production, source.electric_buffer_size, source.energy = 1e7, 1e9, 1e9
+        put("substation", x - 3, 0)
+    end
+    entity.get_inventory(INV.turret_ammo).insert{name = ammo, count = count}
+    return entity
+end
+local function ammo_left(entity) return entity.get_inventory(INV.turret_ammo).get_item_count() end
+local function robots(x) return surface.find_entities_filtered{type = "combat-robot", area = {{x - 70, -70}, {x + 70, 70}}} end
+
+local cases = {}
+local function case(name, ticks, build, finish, each) cases[#cases + 1] = {name = name, ticks = ticks, build = build, finish = finish, each = each} end
+
+for _, ammo in ipairs{"grenade-sabot", "cluster-grenade-sabot", "poison-capsule-sabot", "slowdown-capsule-sabot"} do
+    case("projectile turret fires " .. ammo, 480, function(x, c)
+        c.turret, c.target = turret("projectile-turret", x, ammo, 5), target(x + 15, 0)
+    end, function(c)
+        check(c.name, ammo_left(c.turret) < 5, "left " .. ammo_left(c.turret))
+        if ammo:find("slowdown") then check(ammo .. " slows the enemy down", c.slowed)
+        else check(ammo .. " hurts the enemy", c.target.health < c.target.max_health, c.target.health .. " of " .. c.target.max_health) end
+    end, function(c) if c.target.stickers then c.slowed = true end end)
+end
+
+for ammo, robot in pairs{["defender-capsule-sabot"] = "defender", ["distractor-capsule-sabot"] = "distractor", ["destroyer-capsule-sabot"] = "destroyer"} do
+    case("drone turret launches " .. ammo, 480, function(x, c)
+        c.turret, c.target = turret("drone-turret", x, ammo, 2), target(x + 20, 0, "big-spitter")
+    end, function(c)
+        check(c.name, (c.most or 0) > 0, (c.most or 0) .. " robots from " .. 2 - ammo_left(c.turret) .. " capsules")
+        check(robot .. " attacks the enemy", not c.target.valid or c.target.health < c.target.max_health, c.track)
+    end, function(c, x)
+        local found = surface.find_entities_filtered{name = robot, area = {{x - 70, -70}, {x + 70, 70}}}
+        c.most = math.max(c.most or 0, #found)
+        if found[1] and game.tick % 60 == 0 then c.track = (c.track or "tiles from the turret:") .. string.format(" %.0f", found[1].position.x - x) end
+    end)
+end
+
+case("no shots without power", 480, function(x, c)
+    c.turret = turret("projectile-turret", x, "grenade-sabot", 5, true); target(x + 15, 0)
+end, function(c) check(c.name, ammo_left(c.turret) == 5) end)
+
+case("projectile turret has a dead zone", 480, function(x, c)
+    c.turret = turret("projectile-turret", x, "grenade-sabot", 5); target(x + 3, 0)
+end, function(c) check(c.name, ammo_left(c.turret) == 5) end)
+
+case("grenades at the nearest allowed distance do not hurt the turret", 480, function(x, c)
+    c.turret, c.target = turret("projectile-turret", x, "grenade-sabot", 5), target(x + 5.6, 0)
+    c.wall = put("stone-wall", x + 4, 3)
+end, function(c)
+    check(c.name, c.turret.valid and c.turret.health == c.turret.max_health, c.turret.valid and c.turret.health or "destroyed", "B5")
+    info("wall near the target: " .. (c.wall.valid and c.wall.health .. " of " .. c.wall.max_health or "destroyed"))
+end)
+
+case("grenades hit an enemy that runs past", 600, function(x, c)
+    c.turret, c.target = turret("projectile-turret", x, "grenade-sabot", 20), put("big-biter", x + 15, -50, "enemy")
+    c.target.commandable.set_command{type = defines.command.go_to_location, destination = {x + 15, 60}, distraction = defines.distraction.none}
+end, function(c)
+    check(c.name, c.hit, 20 - ammo_left(c.turret) .. " shots, lowest health " .. (c.lowest or 0), "B6")
+end, function(c)
+    if c.target.valid then
+        c.lowest = math.min(c.lowest or math.huge, c.target.health)
+        c.hit = c.hit or c.target.health < c.target.max_health
+    else c.hit, c.lowest = true, 0 end
+end)
+
+case("robots do not pile up", 3600, function(x, c)
+    c.turret, c.target, c.most = turret("drone-turret", x, "defender-capsule-sabot", 100), target(x + 20, 0), 0
+end, function(c)
+    check(c.name, c.most <= 10, "up to " .. c.most .. " defenders from one turret in a minute, " .. 100 - ammo_left(c.turret) .. " capsules", "B7")
+end, function(c, x)
+    c.target.health = c.target.max_health
+    if game.tick % 30 == 0 then c.most = math.max(c.most, #robots(x)) end
+end)
+
+for _, ammo in ipairs{"grenade-sabot", "defender-capsule-sabot"} do
+    case("handheld launcher fires " .. ammo, 240, function(x, c)
+        c.man, c.target = put("character", x, 0), target(x + 20, 0)
+        c.man.get_inventory(INV.character_guns).insert("capsule-launcher")
+        c.man.get_inventory(INV.character_ammo).insert{name = ammo, count = 5}
+    end, function(c)
+        local left = c.man.get_inventory(INV.character_ammo).get_item_count()
+        check(c.name, left < 5, "left " .. left)
+    end, function(c) c.man.shooting_state = {state = defines.shooting.shooting_enemies, position = c.target.valid and c.target.position or {0, 0}} end)
+end
+
+-- Rules that need no fight
+local function check_prototypes()
+    local function ours(name) return MOD_RECIPE[name] or name:find("%-sabot$") ~= nil end
+    local made_by = {}
+    for name, recipe in pairs(prototypes.recipe) do
+        for _, product in pairs(recipe.products) do
+            made_by[product.name] = made_by[product.name] or {}
+            made_by[product.name][name] = true
+        end
+    end
+    local function known_recipes(tech, found, seen)
+        if seen[tech.name] then return found end
+        seen[tech.name] = true
+        for _, effect in pairs(tech.effects) do if effect.type == "unlock-recipe" then found[effect.recipe] = true end end
+        for _, before in pairs(tech.prerequisites) do known_recipes(before, found, seen) end
+        return found
+    end
+    local unlocked = {}
+    for _, tech in pairs(prototypes.technology) do
+        for _, effect in pairs(tech.effects) do
+            if effect.type == "unlock-recipe" and ours(effect.recipe) then
+                unlocked[effect.recipe] = true
+                local known, missing = known_recipes(tech, {}, {}), {}
+                for _, ingredient in pairs(prototypes.recipe[effect.recipe].ingredients) do
+                    local possible = not made_by[ingredient.name]
+                    for recipe in pairs(made_by[ingredient.name] or {}) do possible = possible or known[recipe] or prototypes.recipe[recipe].enabled end
+                    if not possible then missing[#missing + 1] = ingredient.name end
+                end
+                check(effect.recipe .. " can be made when " .. tech.name .. " unlocks it", #missing == 0, table.concat(missing, ", "), effect.recipe == "drone-turret" and "B1" or "B2")
+            end
+        end
+    end
+    for name in pairs(prototypes.recipe) do if ours(name) then check(name .. " is unlocked by a technology", unlocked[name] ~= nil) end end
+
+    local force = game.create_force("researched")
+    for name, tech in pairs(force.technologies) do if name:find("^stronger%-explosives") then tech.researched = true end end
+    check("explosives research improves encased grenades", force.get_ammo_damage_modifier("projectile-turret-ammo") > 0,
+        "thrown " .. force.get_ammo_damage_modifier("grenade") .. ", encased " .. force.get_ammo_damage_modifier("projectile-turret-ammo"), "B3")
+    if script.active_mods["recycler"] then
+        local recipe = prototypes.recipe["drone-turret-recycling"]
+        check("the drone turret can be recycled", recipe ~= nil)
+    end
+end
+
+script.on_init(function()
+    surface = game.create_surface("cases", {width = 0, height = 260, default_enable_all_autoplace_controls = false,
+        autoplace_settings = {entity = {treat_missing_as_default = false}, decorative = {treat_missing_as_default = false}, tile = {treat_missing_as_default = false, settings = {["dirt-4"] = {}}}}})
+    storage.surface = surface
+    game.map_settings.enemy_expansion.enabled = false
+    for i = 1, #cases do surface.request_to_generate_chunks({i * SPACING, 0}, 3) end
+    surface.force_generate_chunk_requests()
+    check_prototypes()
+    storage.state = {}
+    for i, c in ipairs(cases) do
+        local state = {name = c.name}
+        c.build(i * SPACING, state)
+        storage.state[i] = state
+    end
+end)
+script.on_load(function() surface = storage.surface end)
+
+script.on_event(defines.events.on_tick, function(event)
+    local last = 0
+    for i, c in ipairs(cases) do
+        if event.tick < c.ticks and c.each then c.each(storage.state[i], i * SPACING) end
+        if event.tick == c.ticks then c.finish(storage.state[i], i * SPACING) end
+        last = math.max(last, c.ticks)
+    end
+    if event.tick == last + 1 then log("CASE DONE") end
+end)

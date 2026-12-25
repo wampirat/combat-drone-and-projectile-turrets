@@ -7,10 +7,10 @@ mods or settings. Everything it writes goes to .factorio-test\. Close other heav
   .\dev\perf.ps1 -Only mine           only scenes with this word in their name
   .\dev\perf.ps1 -Mod <folder>        another copy of the mod, to compare
 
-Script: milliseconds in Lua per tick, on average and in the slowest tick (the third slowest, because the computer does
-other things too). Tick: everything that the game does in a tick. A game at full speed has 16.7 ms for a tick.
+Script: milliseconds in Lua per tick, on average and in the slowest tick. Each scene runs three times
+in exactly the same way, and the fastest of the three counts for each tick, so other programs do not spoil the numbers. Tick: everything that the game does in a tick. A game at full speed has 16.7 ms for a tick.
 #>
-param([int]$Count = 200, [string]$Only = '', [string]$Mod, [string]$FactorioExe = $env:FACTORIO_EXE, [int]$Runs = 1)
+param([int]$Count = 200, [string]$Only = '', [string]$Mod, [string]$FactorioExe = $env:FACTORIO_EXE, [int]$Runs = 3)
 $ErrorActionPreference = 'Stop'
 $name = 'combat-drone-and-projectile-turrets'
 $root = Split-Path $PSScriptRoot -Parent
@@ -57,11 +57,15 @@ for ($i = 0; $i -lt $scenes.Count; $i += 3) {
 foreach ($s in $scenes) {
     Start-Factorio $s "--benchmark `"$($s.Dir)\perf.zip`" --benchmark-ticks $($s.To) --benchmark-runs $Runs --benchmark-verbose wholeUpdate,scriptUpdate" 'run.log'
     Wait-Factorio $s
-    $script = @(); $tick = @()
+    $script = @{}; $tick = @{}
     foreach ($line in [IO.File]::ReadLines($s.Log)) {
-        if ($line -match '^t(\d+),(\d+),(\d+)' -and [int]$Matches[1] % $s.To -ge $s.From) { $tick += [long]$Matches[2] / 1e6; $script += [long]$Matches[3] / 1e6 }
+        if ($line -match '^t(\d+),(\d+),(\d+)' -and [int]$Matches[1] % $s.To -ge $s.From) {
+            $t = [int]$Matches[1] % $s.To; $whole = [long]$Matches[2] / 1e6; $lua = [long]$Matches[3] / 1e6
+            if (-not $tick.ContainsKey($t) -or $whole -lt $tick[$t]) { $tick[$t] = $whole }
+            if (-not $script.ContainsKey($t) -or $lua -lt $script[$t]) { $script[$t] = $lua }
+        }
     }
-    if (-not $tick) { throw "no timings in $($s.Log)" }
-    '{0,-26} {1,4} turrets  script {2:n4} ms, slowest {3:n3}  tick {4:n3} ms' -f "$($s.Turret) $($s.State)", $s.Built, ($script | Measure-Object -Average).Average,
-        ($script | Sort-Object -Descending | Select-Object -Index (3 * $Runs - 1)), ($tick | Measure-Object -Average).Average
+    if (-not $tick.Count) { throw "no timings in $($s.Log)" }
+    '{0,-26} {1,4} turrets  script {2:n4} ms, slowest {3:n3}  tick {4:n3} ms' -f "$($s.Turret) $($s.State)", $s.Built, ($script.Values | Measure-Object -Average).Average,
+        ($script.Values | Measure-Object -Maximum).Maximum, ($tick.Values | Measure-Object -Average).Average
 }

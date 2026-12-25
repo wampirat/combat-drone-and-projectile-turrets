@@ -12,6 +12,7 @@ local WAKING = 10 -- ticks
 local AWAKE = 90 -- ticks after which a turret that did not shoot is woken again
 local REST = 30 -- ticks from a shot to the next target. Must be longer than the cooldown, or the turret shoots without turning first
 local PAUSE = 60 -- ticks until a turret without ammo or power, or a frozen one, is looked at again
+local LOOKS = 4 -- turrets that count their mines in one tick at most, the others wait for the next tick
 local SPACING = 2 -- tiles between mines
 
 local M = {}
@@ -96,7 +97,7 @@ local function drop_target(data)
     data.target = nil
 end
 
--- Returns the ticks until the turret needs the script again
+-- Returns the ticks until the turret needs the script again, and true if it counted its mines, which takes time
 local function work(data, tick)
     local turret = data.turret
     if data.target and (not data.target.valid or tick > data.until_tick) then
@@ -130,23 +131,23 @@ local function work(data, tick)
     elseif #mines < math.floor(REFILL_BELOW * z.share) then data.full = false end
     if data.full then
         set_status(data, "mine-turret-full", #mines)
-        if #data.flying > 0 then return FLIGHT end
+        if #data.flying > 0 then return FLIGHT, true end
         data.refill_below = math.floor(REFILL_BELOW * z.share)
         watch(data, entities)
-        return about(300) -- the mines report when they are gone, this is only for the unforeseen
+        return about(300), true -- the mines report when they are gone, this is only for the unforeseen
     end
 
     local spot = free_spot(z, turret.surface, turret.force, mines)
     if not spot then
         set_status(data, "mine-turret-no-room", #mines)
-        return about(2)
+        return about(2), true
     end
     set_status(data)
     data.target, data.until_tick = turret.surface.create_entity{name = "mine-turret-target", position = spot, force = "enemy"}, tick + PATIENCE
     data.wake_tick = tick
     data.target.is_military_target = true
     turret.shooting_target = data.target
-    return WAKING
+    return WAKING, true
 end
 
 -- flying: mines on their way, next: tick in which the turret needs the script again
@@ -169,9 +170,13 @@ function M.shot(shooter)
 end
 
 function M.update(tick)
+    local looks = 0
     for id, data in pairs(storage.mine_turrets) do
-        if not data.next or tick >= data.next then
-            if data.turret.valid then data.next = tick + work(data, tick)
+        if (not data.next or tick >= data.next) and (looks < LOOKS or data.target) then
+            if data.turret.valid then
+                local pause, looked = work(data, tick)
+                data.next = tick + pause
+                if looked then looks = looks + 1 end
             else
                 drop_target(data)
                 storage.mine_turrets[id] = nil

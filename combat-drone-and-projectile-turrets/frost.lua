@@ -23,10 +23,12 @@ local function look(turret)
     return turret.name .. (folded and "-frost-folded" or "-frost-raised")
 end
 
-function M.update()
+-- Each turret every 30 ticks, a part of them in each tick
+function M.update(tick)
     for id, data in pairs(storage.frost) do
         local turret = data.turret
-        if not turret.valid then storage.frost[id] = nil
+        if (tick + id) % 30 ~= 0 then -- not its turn
+        elseif not turret.valid then storage.frost[id] = nil
         else
             -- A frozen head does not move, so its picture stays the same until it thaws
             local frozen = turret.frozen

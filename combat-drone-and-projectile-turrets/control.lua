@@ -4,7 +4,9 @@
 local mine_turret = require("mine-turret")
 local frost = require("frost")
 
-local HUNT, STEP = 30, 3 -- ticks: each squad is led anew every HUNT, and a part of the squads every STEP, so that not all work falls into one tick
+local HUNT = 30 -- ticks: each squad is led anew that often, a part of the squads in each tick, so that not all work falls into one
+local JOINING = 10 -- robots that join their squads in one tick, more if very many wait
+local CASINGS = 30 -- that open in one tick at most, or many turrets shooting at once would slow the game down
 local MAX_ROBOTS, PER_TECHNOLOGY, TECHNOLOGIES = 10, 5, 4
 
 -- storage.squads: for each turret with living robots, by its unit number: turret, robots, range, waiting, phase
@@ -42,15 +44,17 @@ end
 local function distance_squared(a, b) return (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 end
 
 -- A robot circles its owner and shoots what is near, so its prey becomes its owner. Distractors cannot move.
--- robots: all of the squad, or the new one. Enemies are searched only for robots that have none.
-local function hunt(squad, robots)
+-- Enemies are searched only for robots that have none.
+local function hunt(squad)
     local turret = squad.turret
     local surface, force, position, range = turret.surface, turret.force, turret.position, squad.range
     local function in_range(enemy) return distance_squared(enemy.position, position) <= range * range end
     local searched, nearest = false, nil
-    for _, robot in pairs(robots) do
+    local checked, good -- the prey of the robot before, often the same
+    for _, robot in pairs(squad.robots) do
         local owner = robot.combat_robot_owner
-        if not (owner and owner.valid and owner ~= turret and in_range(owner)) then
+        if owner ~= checked or not checked then checked, good = owner, owner and owner.valid and owner ~= turret and in_range(owner) end
+        if not good then
             if not searched then
                 searched, nearest = true, surface.find_nearest_enemy{position = position, max_distance = range, force = force}
                 if nearest and nearest.name == "mine-turret-target" then return end
@@ -65,38 +69,60 @@ local function hunt(squad, robots)
     end
 end
 
+-- storage.new_robots: pairs of robot and turret that wait for their squad. When many turrets shoot in the same tick, they get it in the next ones.
 script.on_event(defines.events.on_trigger_created_entity, function(event)
     local robot, turret = event.entity, event.source
-    if not (robot.valid and robot.type == "combat-robot" and turret and turret.valid and turret.name == "drone-turret") then return end
+    if not (turret and turret.valid and turret.name == "drone-turret" and robot.valid and robot.type == "combat-robot") then return end
+    storage.new_robots = storage.new_robots or {}
+    table.insert(storage.new_robots, {robot, turret})
+end)
+
+local function join_squad(robot, turret)
     local squad = storage.squads[turret.unit_number]
     if not squad then
-        squad = {turret = turret, robots = {}, range = turret.prototype.attack_parameters.range * turret.quality.range_multiplier, phase = math.random(0, HUNT / STEP - 1)}
+        squad = {turret = turret, robots = {}, range = turret.prototype.attack_parameters.range * turret.quality.range_multiplier, phase = math.random(0, HUNT - 1)}
         storage.squads[turret.unit_number] = squad
     end
     remove_dead(squad)
     table.insert(squad.robots, robot)
-    hunt(squad, {robot})
-    local most = limit(turret)
-    if not squad.waiting and #squad.robots >= most then set_waiting(squad, most) end
-end)
+    -- The turret has just shot at an enemy, so nothing has to be searched
+    local prey = turret.shooting_target
+    if prey and prey.valid then robot.combat_robot_owner = prey end
+    if not squad.waiting and #squad.robots >= MAX_ROBOTS then
+        local most = limit(turret)
+        if #squad.robots >= most then set_waiting(squad, most) end
+    end
+end
 
-script.on_nth_tick(STEP, function(event)
-    local step = event.tick / STEP
+local function welcome_robots()
+    local new = storage.new_robots
+    if not new or #new == 0 then return end
+    for _ = 1, math.min(#new, math.max(JOINING, math.ceil(#new / 20))) do
+        local robot, turret = table.unpack(table.remove(new))
+        if robot.valid and turret.valid then join_squad(robot, turret) end
+    end
+end
+
+local function lead_squads(tick)
     for id, squad in pairs(storage.squads) do
-        if (step + (squad.phase or id)) % (HUNT / STEP) == 0 then
+        if (tick + (squad.phase or id)) % HUNT == 0 then
             remove_dead(squad)
             if not squad.turret.valid then storage.squads[id] = nil
             else
                 if squad.waiting and #squad.robots < limit(squad.turret) then set_waiting(squad) end
-                if #squad.robots == 0 then storage.squads[id] = nil else hunt(squad, squad.robots) end
+                if #squad.robots == 0 then storage.squads[id] = nil else hunt(squad) end
             end
         end
     end
-end)
+end
 
 -- The casing of a shot opens: its halves fly on in the same direction, slower than the load, and drift to the left and right
-local function open_casing(load)
+local opened, opened_tick = 0, nil -- counted anew in each tick, so they need not be saved
+local function open_casing(load, tick)
     if not (load and load.valid) then return end
+    if opened_tick ~= tick then opened, opened_tick = 0, tick end
+    opened = opened + 1
+    if opened > CASINGS then return end
     local angle, position, surface = load.orientation * 2 * math.pi, load.position, load.surface
     local ahead, right = {x = math.sin(angle), y = -math.cos(angle)}, {x = math.cos(angle), y = math.sin(angle)}
     for side = -1, 1, 2 do
@@ -113,7 +139,7 @@ local function open_casing(load)
 end
 
 script.on_event(defines.events.on_script_trigger_effect, function(event)
-    if event.effect_id == "sabot-opens" then open_casing(event.source_entity)
+    if event.effect_id == "sabot-opens" then open_casing(event.source_entity, event.tick)
     elseif event.effect_id == "mine-lands" then mine_turret.landed(event)
     elseif event.effect_id == "mine-shot" then mine_turret.shot(event.source_entity)
     elseif event.effect_id == "turret-built" then
@@ -124,9 +150,11 @@ script.on_event(defines.events.on_script_trigger_effect, function(event)
     end
 end)
 
-script.on_nth_tick(5, function(event)
+script.on_event(defines.events.on_tick, function(event)
+    welcome_robots()
+    lead_squads(event.tick)
     mine_turret.update(event.tick)
-    if event.tick % 30 == 0 then frost.update() end
+    frost.update(event.tick)
 end)
 
 local function show_zone(event) mine_turret.show(game.get_player(event.player_index)) end

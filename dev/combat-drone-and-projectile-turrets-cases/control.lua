@@ -184,12 +184,32 @@ local function mine_turret(x, direction, count, unpowered, quality)
 end
 
 for _, direction in pairs{0, 2, 4, 10} do
-    case("mine turret fills its rectangle, direction " .. direction, 1700, function(x, c)
+    case("mine turret fills its rectangle, direction " .. direction, 2000, function(x, c)
         c.turret = mine_turret(x, direction, 40)
         target(x + 3, 3) -- too near, and no reason to shoot
     end, function(c, x)
         check(c.name, #all_mines(x) == 20 and outside(x, direction) == 0 and ammo_left(c.turret) == 20,
             #all_mines(x) .. " mines, " .. outside(x, direction) .. " outside, " .. ammo_left(c.turret) .. " shots left, faces " .. c.turret.direction)
+        check("mine turret turns its barrel before each shot, direction " .. direction, c.shots >= 20 and c.worst < 3, c.shots .. " shots, " .. c.worst .. " degrees off at most")
+    end, function(c, x)
+        c.seen, c.flights, c.shots, c.worst = c.seen or {}, c.flights or {}, c.shots or 0, c.worst or 0
+        for _, mine in pairs(surface.find_entities_filtered{name = "land-mine-sabot", type = "projectile", area = {{x - 70, -70}, {x + 70, 70}}}) do
+            local id = script.register_on_object_destroyed(mine)
+            if not c.seen[id] then
+                c.seen[id] = true
+                c.flights[#c.flights + 1] = {mine = mine, from = mine.position, barrel = c.turret.orientation, ticks = 0}
+            end
+        end
+        for i = #c.flights, 1, -1 do
+            local flight = c.flights[i]
+            flight.ticks = flight.ticks + 1
+            if flight.ticks == 10 then
+                local to = flight.mine.position
+                local angle = math.atan2(to.x - flight.from.x, flight.from.y - to.y) / 2 / math.pi
+                c.shots, c.worst = c.shots + 1, math.max(c.worst, math.abs((angle - flight.barrel + 0.5) % 1 - 0.5) * 360)
+                table.remove(c.flights, i)
+            end
+        end
     end)
 end
 
@@ -222,9 +242,10 @@ end, function(c, x)
     end
 end)
 
+-- Their rectangles are shifted and they do not see mines in the air of each other, so a few more than 20 are fine
 case("neighbouring mine turrets share their mines", 2000, function(x, c)
     for i = 0, 2 do local t = mine_turret(x, 0, 40); t.teleport{x + i * 2 - 2, 0} end
-end, function(c, x) check(c.name, #all_mines(x) >= 20 and #all_mines(x) <= 26, #all_mines(x) .. " mines from 3 turrets") end)
+end, function(c, x) check(c.name, #all_mines(x) >= 20 and #all_mines(x) <= 30, #all_mines(x) .. " mines from 3 turrets") end)
 
 case("nothing else shoots at the target of a mine turret", 400, function(x, c)
     c.gun = put("gun-turret", x, 0)

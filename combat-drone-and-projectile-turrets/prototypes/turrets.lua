@@ -167,7 +167,7 @@ add_turret{
 -- The range and the arc are what the game shows while the turret is placed. They end at the far corners of that rectangle.
 add_turret{
     name = "mine-turret",
-    shooting_frames = {2, 3, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+    shooting_frames = {1}, -- the recoil is below
     energy_source = {
         type = "electric",
         buffer_capacity = "200kJ",
@@ -179,7 +179,7 @@ add_turret{
     attack_parameters = {
         type = "projectile",
         ammo_category = "mine-turret-ammo",
-        cooldown = 60,
+        cooldown = 20, -- the pause in mine-turret.lua and turning come on top, together a shot in about 70 ticks
         projectile_center = {0, -0.07},
         projectile_creation_distance = 0.44,
         min_range = 15,
@@ -201,6 +201,10 @@ table.insert(turret.flags, "building-direction-8-way")
 turret.turret_base_has_direction = true
 turret.attack_target_mask = {"mine-turret-target"}
 turret.alert_when_attacking = false
+-- It leaves the attack with each shot, as mine-turret.lua takes the target away. So it recoils then, not while it attacks.
+turret.ending_attack_animation = table.deepcopy(turret.attacking_animation)
+for _, layer in pairs(turret.ending_attack_animation.layers) do layer.frame_sequence = {2, 3, 4, 1} end
+turret.ending_attack_speed = 1 / 20
 local connector = turret.circuit_connector and turret.circuit_connector[1]
 if connector then
     turret.circuit_connector = {}

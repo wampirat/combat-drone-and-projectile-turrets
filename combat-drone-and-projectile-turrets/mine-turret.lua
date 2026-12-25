@@ -1,14 +1,15 @@
 -- A mine turret throws land mines into a rectangle in front of it. The script counts the mines there and marks the spot
 -- for the next one with an invisible target. Only the turret that it is given to shoots at that: aim, recoil, sound,
 -- ammo and power are up to the game. Others do not see it, because it is no military target.
--- A turret without enemies around sleeps, and only a military target wakes it. So the target is one for a moment before
--- the first shot. Other turrets ignore it even then, see data-final-fixes.lua, and so do the robots of drone turrets.
+-- A turret without enemies around sleeps, and only a military target wakes it. So the target is one for a moment.
+-- Other turrets ignore it even then, see data-final-fixes.lua, and so do the robots of drone turrets.
 local NEAR, DEPTH, WIDTH = 15, 8, 20 -- tiles; quality moves the far edge, as it does with the range of other turrets
 local REFILL_BELOW, FULL = 12, 20 -- mines in the rectangle, more in a deeper one
 local FLIGHT = 65 -- ticks that a mine needs at most to the far edge
 local PATIENCE = 300 -- ticks after which a target that was not shot at is given up
 local WAKING = 10 -- ticks
-local AWAKE = 90 -- ticks after a shot in which the next one must come, or the turret sleeps
+local AWAKE = 90 -- ticks after which a turret that did not shoot is woken again
+local REST = 30 -- ticks from a shot to the next target. Must be longer than the cooldown, or the turret shoots without turning first
 local SPACING = 2 -- tiles between mines
 
 local M = {}
@@ -62,9 +63,8 @@ end
 
 local function work(data, tick)
     local turret = data.turret
-    if data.shot or data.target and (not data.target.valid or tick > data.until_tick) then
-        if data.shot and data.target.valid then table.insert(data.flying, {x = data.target.position.x, y = data.target.position.y, lands = tick + FLIGHT}) end
-        data.shot, data.last_shot = nil, tick
+    if data.target and (not data.target.valid or tick > data.until_tick) then
+        data.last_shot = tick
         drop_target(data)
     end
     if not turret.active or turret.frozen or turret.to_be_deconstructed() then return drop_target(data) end
@@ -74,6 +74,7 @@ local function work(data, tick)
         if turret.shooting_target ~= data.target then turret.shooting_target = data.target end
         return
     end
+    if data.last_shot and tick < data.last_shot + REST then return end
     local inventory = turret.get_inventory(defines.inventory.turret_ammo)
     if not inventory or inventory.is_empty() or turret.energy < turret.prototype.energy_per_shot then return set_status(turret) end
 
@@ -89,8 +90,8 @@ local function work(data, tick)
     if not spot then return set_status(turret, "mine-turret-no-room", #mines) end
     set_status(turret)
     data.target, data.until_tick = turret.surface.create_entity{name = "mine-turret-target", position = spot, force = "enemy"}, tick + PATIENCE
-    data.wake_tick = math.max(tick, (data.last_shot or -AWAKE) + AWAKE)
-    data.target.is_military_target = data.wake_tick == tick
+    data.wake_tick = tick
+    data.target.is_military_target = true
     turret.shooting_target = data.target
 end
 
@@ -100,7 +101,10 @@ end
 
 function M.shot(shooter)
     local data = shooter and shooter.valid and shooter.unit_number and storage.mine_turrets[shooter.unit_number]
-    if data and data.target then data.shot = true end
+    if not data or not data.target or not data.target.valid then return end
+    table.insert(data.flying, {x = data.target.position.x, y = data.target.position.y, lands = game.tick + FLIGHT})
+    data.last_shot = game.tick
+    drop_target(data)
 end
 
 -- Neighbours take turns, so that they see each other's mines

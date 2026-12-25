@@ -1,16 +1,17 @@
 -- Robots of a drone turret hunt enemies in the range of the turret and return to it when there are none.
 -- A turret waits when enough of its robots are alive.
-local MAX_ROBOTS, PER_LEVEL, LEVELS = 10, 5, 4 -- the levels are in prototypes/technology.lua
+-- The technologies are in prototypes/technology.lua, and prototypes/turrets.lua shows what quality adds.
+local MAX_ROBOTS, PER_TECHNOLOGY, TECHNOLOGIES, PER_QUALITY_LEVEL = 10, 5, 4, 1
 
 -- storage.squads: for each turret with living robots, by its unit number: turret, robots, range, waiting
 local function init() storage.squads = storage.squads or {} end
 script.on_init(init)
 script.on_configuration_changed(init)
 
-local function limit(force)
+local function limit(turret)
     local level = 0
-    for i = 1, LEVELS do if force.technologies["drone-turret-capacity-" .. i].researched then level = i end end
-    return MAX_ROBOTS + level * PER_LEVEL
+    for i = 1, TECHNOLOGIES do if turret.force.technologies["drone-turret-capacity-" .. i].researched then level = i end end
+    return MAX_ROBOTS + level * PER_TECHNOLOGY + turret.quality.level * PER_QUALITY_LEVEL
 end
 
 local function remove_dead(squad)
@@ -55,7 +56,7 @@ script.on_event(defines.events.on_trigger_created_entity, function(event)
     remove_dead(squad)
     table.insert(squad.robots, robot)
     hunt(squad)
-    local most = limit(turret.force)
+    local most = limit(turret)
     if not squad.waiting and #squad.robots >= most then set_waiting(squad, most) end
 end)
 
@@ -64,7 +65,7 @@ script.on_nth_tick(30, function()
         remove_dead(squad)
         if not squad.turret.valid then storage.squads[id] = nil
         else
-            if squad.waiting and #squad.robots < limit(squad.turret.force) then set_waiting(squad) end
+            if squad.waiting and #squad.robots < limit(squad.turret) then set_waiting(squad) end
             if #squad.robots == 0 then storage.squads[id] = nil else hunt(squad) end
         end
     end
@@ -77,7 +78,7 @@ script.on_event(defines.events.on_script_trigger_effect, function(event)
     local angle = load.orientation * 2 * math.pi
     local ahead, right = {x = math.sin(angle), y = -math.cos(angle)}, {x = math.cos(angle), y = math.sin(angle)}
     for side = -1, 1, 2 do
-        local forward, aside, start = 0.1 + 0.12 * math.random(), side * (0.015 + 0.055 * math.random()), side * 0.12
+        local forward, aside, start = 0.1 + 0.12 * math.random(), side * (0.015 + 0.055 * math.random()), side * 0.06
         load.surface.create_particle{
             name = "sabot-half",
             position = {load.position.x + right.x * start, load.position.y + right.y * start},

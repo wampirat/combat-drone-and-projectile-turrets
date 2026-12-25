@@ -6,8 +6,8 @@ The renderer of the mod's graphics: a ray marcher for models made of signed dist
     g++ -O3 -static -o quant.exe quant.cpp
     render.exe <projectile|drone> <base|raise|shoot|wreck> <frames dir> <1 draft|3 final> <threads> [every nth direction]
     render.exe item <name> <frames dir> <1|3> <threads>
-    python pack.py <frames dir> <mod>/graphics/entity/<turret> quant.exe
-    python pack_items.py <items dir> <mod>
+    python pack.py <frames dir> <graphics mod>/graphics/entity/<turret> quant.exe
+    python pack_items.py <items dir> <graphics mod>
 
 - `render.cpp`: camera, materials, light and shadow. `turrets.h`: both turrets and their wrecks. `items.h`: icons, technology pictures and the falling half of a casing.
 - `pack.py` needs the base, raise, shoot and wreck frames of one turret in one folder. It writes sheets with a 256 colour palette (`quant.cpp`), masks, shadows and `sheets.lua` with sizes and shifts. `pack_items.py` does the same for the items.

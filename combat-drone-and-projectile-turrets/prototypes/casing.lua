@@ -1,7 +1,7 @@
-local icon = "__combat-drone-and-projectile-turrets__/graphics/icons/sabot-casing.png"
+local icon = "__combat-drone-and-projectile-turrets-graphics__/graphics/icons/sabot-casing.png"
 
 local function half(changes)
-    local sheet = {filename = "__combat-drone-and-projectile-turrets__/graphics/particle/sabot-half.png", width = 64, height = 64, frame_count = 16, line_length = 8, variation_count = 1, scale = 0.5}
+    local sheet = {filename = "__combat-drone-and-projectile-turrets-graphics__/graphics/particle/sabot-half.png", width = 64, height = 64, frame_count = 16, line_length = 8, variation_count = 1, scale = 0.25}
     for key, value in pairs(changes) do sheet[key] = value end
     return sheet
 end

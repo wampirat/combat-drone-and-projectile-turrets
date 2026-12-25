@@ -7,7 +7,7 @@ data:extend{
         subgroup = "gun",
         order = "b[capsule-launcher]",
         stack_size = 5,
-        icon = "__combat-drone-and-projectile-turrets__/graphics/icons/capsule-launcher.png",
+        icon = "__combat-drone-and-projectile-turrets-graphics__/graphics/icons/capsule-launcher.png",
         attack_parameters = {
             type = "projectile",
             ammo_categories = {"projectile-turret-ammo", "drone-turret-ammo"},

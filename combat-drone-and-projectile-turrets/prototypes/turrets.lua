@@ -3,8 +3,8 @@ local sounds = require("prototypes.sounds")
 
 -- Sheets of dev/render: base, raise (8 frames) and shoot (at rest, 3 of recoil, more where a drum turns)
 local function own_graphics(entity, shooting_frames)
-    local folder = "__combat-drone-and-projectile-turrets__/graphics/entity/" .. entity.name .. "/"
-    local sheets = require("graphics.entity." .. entity.name .. ".sheets")
+    local folder = "__combat-drone-and-projectile-turrets-graphics__/graphics/entity/" .. entity.name .. "/"
+    local sheets = require("__combat-drone-and-projectile-turrets-graphics__.graphics.entity." .. entity.name .. ".sheets")
     local function layers(sheet, changes, mask_flags)
         local result = {}
         for i, suffix in ipairs{"", "-mask", "-shadow"} do
@@ -28,8 +28,8 @@ local function own_graphics(entity, shooting_frames)
 end
 
 local function add_remnants(name, icon)
-    local folder = "__combat-drone-and-projectile-turrets__/graphics/entity/" .. name .. "/"
-    local sheets = require("graphics.entity." .. name .. ".sheets")
+    local folder = "__combat-drone-and-projectile-turrets-graphics__/graphics/entity/" .. name .. "/"
+    local sheets = require("__combat-drone-and-projectile-turrets-graphics__.graphics.entity." .. name .. ".sheets")
     local pictures = {}
     for i = 1, sheets.wreck.frame_count do
         local layers = {}
@@ -51,7 +51,7 @@ end
 local function add_turret(spec)
     local entity = table.deepcopy(data.raw["ammo-turret"]["gun-turret"])
     entity.name = spec.name
-    entity.icon = "__combat-drone-and-projectile-turrets__/graphics/icons/" .. spec.name .. ".png"
+    entity.icon = "__combat-drone-and-projectile-turrets-graphics__/graphics/icons/" .. spec.name .. ".png"
     entity.corpse = spec.name .. "-remnants"
     entity.minable.result = spec.name
     entity.energy_source = spec.energy_source
@@ -138,4 +138,11 @@ add_turret{
         {type = "item", name = "advanced-circuit", amount = 5},
         {type = "item", name = "flying-robot-frame", amount = 2}
     }
+}
+
+-- The robots that a drone turret can have, for each quality. control.lua counts them.
+local most = {}
+for name, quality in pairs(data.raw["quality"]) do most[name] = tostring(10 + quality.level) end
+data.raw["ammo-turret"]["drone-turret"].custom_tooltip_fields = {
+    {name = {"description.drone-turret-robots"}, value = "10", quality_values = most}
 }

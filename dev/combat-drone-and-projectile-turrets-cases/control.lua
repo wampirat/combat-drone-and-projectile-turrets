@@ -188,6 +188,17 @@ if script.active_mods["quality"] then
     end)
 end
 
+if script.active_mods["quality"] then
+    case("a legendary drone turret can have more robots", 2600, function(x, c)
+        c.turret, c.target, c.most = turret("drone-turret", x, "defender-capsule-sabot", 100, false, "player", "legendary"), target(x + 20, 0), 0
+    end, function(c)
+        check(c.name, c.most >= 14 and c.most <= 16, "up to " .. c.most)
+    end, function(c, x)
+        c.target.health = c.target.max_health
+        if game.tick % 30 == 0 then c.most = math.max(c.most, #robots(x)) end
+    end)
+end
+
 -- On a space platform. Destroyers do not hurt asteroids, in the vanilla game either.
 if script.active_mods["space-age"] then
     for name, ammo in pairs{["projectile-turret"] = "grenade-sabot", ["drone-turret"] = "defender-capsule-sabot"} do

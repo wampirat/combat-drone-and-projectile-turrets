@@ -1,6 +1,6 @@
 local util = require("util")
 
-local function picture(name) return {{icon = "__combat-drone-and-projectile-turrets__/graphics/technology/" .. name .. ".png", icon_size = 256}} end
+local function picture(name) return {{icon = "__combat-drone-and-projectile-turrets-graphics__/graphics/technology/" .. name .. ".png", icon_size = 256}} end
 
 local function add_technology(name, icons, prerequisites, count, time, packs, recipes)
     local ingredients, effects = {}, {}

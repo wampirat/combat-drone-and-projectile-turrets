@@ -2,9 +2,9 @@
 
 Factorio mod with two electric turrets, a handheld launcher and "encased" (sabot) ammo that lets them fire vanilla grenades, capsules and combat robots.
 
-- The mod is the folder `combat-drone-and-projectile-turrets`, without a version in its name. `dev/PLAN.md` has its contents, the known bugs and the order of work: read it first and keep it up to date.
+- Two mods, both folders without a version in their names: `combat-drone-and-projectile-turrets` has the logic, and `combat-drone-and-projectile-turrets-graphics` only pictures. The main mod needs the graphics mod. A change of pictures raises the version of the graphics mod and the dependency in the main one. `dev/PLAN.md` has its contents, the known bugs and the order of work: read it first and keep it up to date.
 - Target: Factorio 2.1.28 and newer. Check every API use in the docs of the installed game, `doc-html\*.json` in the Factorio folder, not from memory.
-- The mod is published. Do not rename or remove its mod name, items, entities, recipes or technologies without the user's OK and a migration.
+- The main mod is published. Do not rename or remove its mod name, items, entities, recipes or technologies without the user's OK and a migration.
 - After changing the mod, test it with the `test-in-game` skill. A fixed bug loses its number in the test, and a new rule gets a check. `dev/README.md` describes the development setup.
 - Player-visible changes go into `changelog.txt`, and new texts into both `locale/en` and `locale/pl`.
 - Skills: `new-turret-or-ammo` for new content, `turret-graphics` for looks, `test-in-game`, `deploy-mod` to copy the mod into the user's game, `release-mod` for the mod portal. Only the user publishes.

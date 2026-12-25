@@ -26,6 +26,7 @@ $data = (Resolve-Path (Join-Path (Split-Path $FactorioExe) '..\..\data')).Path -
 $prefix = ''
 if ($Mod) { $modDir = Get-Item $Mod; $prefix = "$($modDir.Parent.Name)-" }
 else { $modDir = Get-Item "$root\$name" }
+$graphics = @("$($modDir.Parent.FullName)\$name-graphics", "$root\$name-graphics" | Where-Object { Test-Path $_ })[0]
 
 $d = Join-Path $root ".factorio-test\${prefix}shots"
 New-Item -ItemType Directory -Force "$d\mods" | Out-Null
@@ -40,8 +41,8 @@ New-Item -ItemType Directory -Force "$d\scene" | Out-Null
 Copy-Item $Scene $copy -Recurse
 [IO.File]::WriteAllText("$copy\options.lua", "return {zoom = $Zoom, at = $At}`n")
 
-foreach ($src in $modDir.FullName, $copy) { New-Item -ItemType Junction -Path "$d\mods\$(Split-Path $src -Leaf)" -Target $src | Out-Null }
-$list = @('base', $name, $sceneName | ForEach-Object { @{name = $_; enabled = $true } })
+foreach ($src in $modDir.FullName, $graphics, $copy) { New-Item -ItemType Junction -Path "$d\mods\$(Split-Path $src -Leaf)" -Target $src | Out-Null }
+$list = @('base', $name, "$name-graphics", $sceneName | ForEach-Object { @{name = $_; enabled = $true } })
 foreach ($m in 'elevated-rails', 'quality', 'recycler', 'space-age') { $list += @{name = $m; enabled = $false } }
 [IO.File]::WriteAllText("$d\mods\mod-list.json", (@{mods = $list } | ConvertTo-Json -Depth 4))
 [IO.File]::WriteAllText("$d\config.ini", "[path]`nread-data=$data`nwrite-data=$($d -replace '\\', '/')`n[graphics]`nfull-screen=false`n[other]`ncache-prototype-data=true`n")

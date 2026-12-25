@@ -11,6 +11,7 @@ Date: 2026-12-25
     - The casing of encased ammo falls off in flight.
     - New icons and technology pictures.
   Features:
+    - Support for the Quality mod, with or without Space Age: better combat drone turrets can have more robots in the field, 1 for each quality level, and hunt in their longer range.
     - Startup setting that makes encased grenades spare own buildings. By default they hurt them, as before.
   Bugfixes:
     - The combat drone turret technology requires robotics, because the turret is built from flying robot frames.
@@ -20,6 +21,7 @@ Date: 2026-12-25
     - Corrected the Polish texts and used the capsule names of the game.
   Info:
     - Requires Factorio 2.1.28.
+    - The graphics are in a mod of their own, which the game downloads together with this one.
 ---------------------------------------------------------------------------------------------------
 Version: 1.0.3
 Date: 2026-08-25

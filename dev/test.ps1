@@ -2,14 +2,14 @@
 Loads the mod in the installed Factorio and checks its rules, without touching
 your normal saves, mods or settings. Everything it writes goes to .factorio-test\.
 
-  .\dev\test.ps1                  on the base game and on Space Age, in parallel
+  .\dev\test.ps1                  on the base game, with Quality only, and on Space Age, in parallel
   .\dev\test.ps1 -Variant base    base game only
   .\dev\test.ps1 -Mod <folder>    another copy of the mod, for example from a worktree
 
 KNOWN lines are bugs from dev\PLAN.md that are not fixed yet. They do not fail the run.
 #>
 param(
-    [ValidateSet('all', 'base', 'space-age')][string]$Variant = 'all',
+    [ValidateSet('all', 'base', 'quality', 'space-age')][string]$Variant = 'all',
     [string]$Mod,
     [string]$FactorioExe = $env:FACTORIO_EXE,
     [int]$TimeoutSec = 300
@@ -23,6 +23,7 @@ $data = (Resolve-Path (Join-Path (Split-Path $FactorioExe) '..\..\data')).Path -
 $prefix = ''
 if ($Mod) { $modDir = Get-Item $Mod; $prefix = "$($modDir.Parent.Name)-" } # own run folder, so copies can be tested side by side
 else { $modDir = Get-Item "$root\$name" }
+$graphics = @("$($modDir.Parent.FullName)\$name-graphics", "$root\$name-graphics" | Where-Object { Test-Path $_ })[0]
 $bad = 0
 
 # Both languages need the same keys
@@ -48,14 +49,14 @@ function Wait-Factorio($runs) {
     }
 }
 
-$runs = @(foreach ($v in $(if ($Variant -eq 'all') { 'base', 'space-age' } else { $Variant })) {
+$runs = @(foreach ($v in $(if ($Variant -eq 'all') { 'base', 'quality', 'space-age' } else { $Variant })) {
     $dir = Join-Path $root ".factorio-test\$prefix$v"
     New-Item -ItemType Directory -Force "$dir\mods" | Out-Null
     Get-ChildItem "$dir\mods" -Directory | ForEach-Object { $_.Delete() } # links of the last run
-    $own = $modDir.FullName, "$PSScriptRoot\$name-cases"
+    $own = $modDir.FullName, $graphics, "$PSScriptRoot\$name-cases"
     foreach ($src in $own) { New-Item -ItemType Junction -Path "$dir\mods\$(Split-Path $src -Leaf)" -Target $src | Out-Null }
     $list = @(@('base') + @($own | Split-Path -Leaf) | ForEach-Object { @{name = $_; enabled = $true } })
-    foreach ($m in 'elevated-rails', 'quality', 'recycler', 'space-age') { $list += @{name = $m; enabled = ($v -eq 'space-age') } }
+    foreach ($m in 'elevated-rails', 'quality', 'recycler', 'space-age') { $list += @{name = $m; enabled = ($v -eq 'space-age' -or ($v -eq 'quality' -and $m -in 'quality', 'recycler')) } }
     [IO.File]::WriteAllText("$dir\mods\mod-list.json", (@{mods = $list } | ConvertTo-Json -Depth 4))
     [IO.File]::WriteAllText("$dir\config.ini", "[path]`nread-data=$data`nwrite-data=$($dir -replace '\\', '/')`n[other]`ncache-prototype-data=true`n")
     @{ Name = $v; Dir = $dir; Process = $null; Log = $null; Failed = $null }

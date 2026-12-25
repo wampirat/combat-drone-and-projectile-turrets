@@ -24,7 +24,13 @@ end
 -- The casing is closed around its load when it leaves the muzzle and opens in flight after OPENS_AFTER ticks.
 -- The two halves that fall off then are made by control.lua, because only a script can throw them in the direction of flight.
 local OPENS_AFTER = 7
+local LOAD_SIZE = 0.55 -- of a thrown capsule, so that it fits into the casing, and the casing into the barrels
 local FLIGHT = 255 -- ticks, the most that the game allows and longer than any shot flies, because the animation starts again after them
+
+local function shrink(layer)
+    for _, part in ipairs(layer.layers or {}) do shrink(part) end
+    if layer.filename then layer.scale = (layer.scale or 1) * LOAD_SIZE end
+end
 
 -- Changes a layer of the load's animation: nothing at first, then its own frames. Empty frames come from the casing's sheet.
 local function appears_later(layer)
@@ -38,7 +44,7 @@ local function appears_later(layer)
     for first = 0, count - 1, in_line do
         table.insert(layer.stripes, {filename = layer.filename, y = first / in_line * layer.height, width_in_frames = math.min(in_line, count - first), height_in_frames = 1})
     end
-    table.insert(layer.stripes, {filename = "__combat-drone-and-projectile-turrets__/graphics/particle/sabot-closed.png", x = 64, width_in_frames = 1, height_in_frames = 1})
+    table.insert(layer.stripes, {filename = "__combat-drone-and-projectile-turrets-graphics__/graphics/particle/sabot-closed.png", x = 64, width_in_frames = 1, height_in_frames = 1})
     layer.frame_sequence = {}
     for tick = 1, FLIGHT do layer.frame_sequence[tick] = tick <= OPENS_AFTER and count + 1 or math.floor(tick * speed) % count + 1 end
     layer.frame_count, layer.animation_speed = count + 1, 1
@@ -48,8 +54,8 @@ end
 local function encased(animation)
     appears_later(animation)
     local closed = {
-        filename = "__combat-drone-and-projectile-turrets__/graphics/particle/sabot-closed.png",
-        width = 64, height = 64, scale = 0.5, frame_count = 2, line_length = 2, frame_sequence = {}
+        filename = "__combat-drone-and-projectile-turrets-graphics__/graphics/particle/sabot-closed.png",
+        width = 64, height = 64, scale = 0.25, frame_count = 2, line_length = 2, frame_sequence = {}
     }
     for tick = 1, FLIGHT do closed.frame_sequence[tick] = tick <= OPENS_AFTER and 1 or 2 end
     local layers = animation.layers or {animation}
@@ -82,6 +88,8 @@ for _, entry in ipairs(ammo) do
     local projectile = table.deepcopy(data.raw["projectile"][entry.capsule])
     projectile.name = name
     adapt(projectile.action)
+    shrink(projectile.animation)
+    shrink(projectile.shadow)
     projectile.animation = encased(projectile.animation)
     projectile.created_effect = {type = "direct", action_delivery = {type = "delayed", delayed_trigger = "sabot-opens"}}
 
@@ -97,7 +105,7 @@ for _, entry in ipairs(ammo) do
     item.name = name
     item.capsule_action = nil
     item.icons = nil
-    item.icon = "__combat-drone-and-projectile-turrets__/graphics/icons/" .. name .. ".png"
+    item.icon = "__combat-drone-and-projectile-turrets-graphics__/graphics/icons/" .. name .. ".png"
     item.icon_size = 64
     item.order = capsule.order .. "[sabot]"
     item.ammo_category = entry.category

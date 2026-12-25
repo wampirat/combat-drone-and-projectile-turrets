@@ -2,4 +2,4 @@
 Version: 1.0.0
 Date: 2026-12-25
   Graphics:
-    - Both turrets, the capsule launcher, the sabot casing and encased ammo, for version 1.1.0 of the main mod.
+    - The three turrets with their wrecks and frost, the capsule launcher, the sabot casing and encased ammo, for version 1.1.0 of the main mod.

@@ -1,6 +1,6 @@
 ---
 name: release-mod
-description: Prepare a release of Combat Drone And Projectile Turrets for the mod portal - check version, changelog, tests and personal data, build the zip, bring the portal description and thumbnail up to date. Use when the user wants to publish or release the mod or asks what is missing for it ("wydaj moda", "przygotuj wydanie", "opublikuj", "opis na portal"). Only the user uploads. To try the mod in the local game, use deploy-mod.
+description: Prepare a release of Sabot Turrets for the mod portal - check version, changelog, tests and personal data, build the zip, bring the portal description and thumbnail up to date. Use when the user wants to publish or release the mod or asks what is missing for it ("wydaj moda", "przygotuj wydanie", "opublikuj", "opis na portal"). Only the user uploads. To try the mod in the local game, use deploy-mod.
 ---
 
 # Prepare a release

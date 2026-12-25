@@ -1,6 +1,6 @@
 ---
 name: deploy-mod
-description: Package Combat Drone And Projectile Turrets and copy it into Factorio's mods folder, so the user can try it in the game. Use when the user asks to deploy, install or copy the mod to their local game ("wgraj moda do gry", "skopiuj moda", "chcę przetestować w Factorio"). Not for publishing on the mod portal, that is release-mod.
+description: Package Sabot Turrets and copy it into Factorio's mods folder, so the user can try it in the game. Use when the user asks to deploy, install or copy the mod to their local game ("wgraj moda do gry", "skopiuj moda", "chcę przetestować w Factorio"). Not for publishing on the mod portal, that is release-mod.
 ---
 
 # Deploy the mod to the local game

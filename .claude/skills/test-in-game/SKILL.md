@@ -1,6 +1,6 @@
 ---
 name: test-in-game
-description: Test Combat Drone And Projectile Turrets in the real Factorio without touching the user's own game - check the rules of turrets, ammo and technologies and take screenshots. Use after changing the mod's Lua, prototypes or graphics, or when asked to test or show it ("przetestuj moda", "sprawdź w grze", "zrób zrzuty"). Not for installing the mod for the user, that is deploy-mod.
+description: Test Sabot Turrets in the real Factorio without touching the user's own game - check the rules of turrets, ammo and technologies and take screenshots. Use after changing the mod's Lua, prototypes or graphics, or when asked to test or show it ("przetestuj moda", "sprawdź w grze", "zrób zrzuty"). Not for installing the mod for the user, that is deploy-mod.
 ---
 
 # Test the mod in the game

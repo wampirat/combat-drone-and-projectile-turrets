@@ -1,6 +1,6 @@
 ---
 name: new-turret-or-ammo
-description: Add a turret, encased ammo or other weapon to Combat Drone And Projectile Turrets, or change how one works - rules, prototypes, technology, texts, tests, graphics, version. Use when the user asks for new content or balance changes ("dodaj wieżyczkę", "nowa amunicja", "nowy dron", "zmień balans"). For looks only, use turret-graphics.
+description: Add a turret, encased ammo or other weapon to Sabot Turrets, or change how one works - rules, prototypes, technology, texts, tests, graphics, version. Use when the user asks for new content or balance changes ("dodaj wieżyczkę", "nowa amunicja", "nowy dron", "zmień balans"). For looks only, use turret-graphics.
 ---
 
 # Add or change a turret or ammo

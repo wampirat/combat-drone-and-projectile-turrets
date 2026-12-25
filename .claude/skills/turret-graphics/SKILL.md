@@ -1,6 +1,6 @@
 ---
 name: turret-graphics
-description: Make or change the graphics of Combat Drone And Projectile Turrets - 3D model, render of all directions, shadows, raising and shooting animations, icons, remnants, technology pictures. Use for the look of a turret, the launcher, casing or ammo ("grafika wieżyczki", "render", "ikona", "animacja", "wygląd").
+description: Make or change the graphics of Sabot Turrets - 3D model, render of all directions, shadows, raising and shooting animations, icons, remnants, technology pictures. Use for the look of a turret, the launcher, casing or ammo ("grafika wieżyczki", "render", "ikona", "animacja", "wygląd").
 ---
 
 # Turret and item graphics

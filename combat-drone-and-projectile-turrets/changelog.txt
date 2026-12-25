@@ -2,7 +2,7 @@
 Version: 1.1.0
 Date: 2026-12-25
   Major Features:
-    - Mine turret: faces one of 8 directions and keeps a rectangle in front of it filled with land mines, 15 to 23 tiles away and 20 tiles wide. It throws when fewer than 12 mines are left there and stops at 20. Mines that the player or other turrets laid count too. Thrown mines leave no ghosts when they explode.
+    - Mine turret: faces one of 8 directions and keeps a rectangle in front of it filled with land mines, 15 to 23 tiles away and 20 tiles wide. It throws when fewer than 12 mines are left there and stops at 20. Mines of neighbouring turrets count too, mines laid by hand do not. Thrown mines leave no ghosts when they explode.
     - Encased land mines, for mine turrets and the capsule launcher.
   Balancing:
     - Encased cluster grenades, poison, slowdown, defender, distractor and destroyer capsules have technologies of their own, which need the capsule launcher. Saves that already had them keep them.

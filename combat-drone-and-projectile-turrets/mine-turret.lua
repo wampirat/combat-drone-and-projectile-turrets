@@ -3,6 +3,7 @@
 -- ammo and power are up to the game. Others do not see it, because it is no military target.
 -- A turret without enemies around sleeps, and only a military target wakes it. So the target is one for a moment.
 -- Other turrets ignore it even then, see data-final-fixes.lua, and so do the robots of drone turrets.
+-- A turret with a full field rests. The game reports each mine that is gone, and the turret counts again when too few are left.
 local NEAR, DEPTH, WIDTH = 15, 8, 20 -- tiles; quality moves the far edge, as it does with the range of other turrets
 local REFILL_BELOW, FULL = 12, 20 -- mines in the rectangle, more in a deeper one
 local FLIGHT = 65 -- ticks that a mine needs at most to the far edge
@@ -10,6 +11,7 @@ local PATIENCE = 300 -- ticks after which a target that was not shot at is given
 local WAKING = 10 -- ticks
 local AWAKE = 90 -- ticks after which a turret that did not shoot is woken again
 local REST = 30 -- ticks from a shot to the next target. Must be longer than the cooldown, or the turret shoots without turning first
+local PAUSE = 60 -- ticks until a turret without ammo or power, or a frozen one, is looked at again
 local SPACING = 2 -- tiles between mines
 
 local M = {}
@@ -31,14 +33,21 @@ local function zone(position, direction, quality)
     return z
 end
 
--- All land mines of the force in the rectangle, also those that the player or a neighbouring turret laid
+-- Different for each turret, so that those built together do not all work in the same tick
+local function about(seconds) return 5 * math.random(9 * seconds, 15 * seconds) end
+
+-- All thrown land mines of the force in the rectangle, also those of a neighbouring turret. Mines laid by hand do not count.
+-- Searched by area: a search by radius takes about 50 times as long. Returns their positions, and the mines themselves.
 local function mines_in(z, surface, force)
-    local radius = math.sqrt((z.far - z.near) ^ 2 + WIDTH ^ 2) / 2
-    local mines = {}
-    for _, mine in pairs(surface.find_entities_filtered{type = "land-mine", force = force, position = z.at((z.near + z.far) / 2, 0), radius = radius}) do
-        if z.contains(mine.position) then mines[#mines + 1] = mine.position end
+    local middle, forward, aside = z.at((z.near + z.far) / 2, 0), (z.far - z.near) / 2, WIDTH / 2
+    local x = math.abs(z.ahead.x) * forward + math.abs(z.right.x) * aside
+    local y = math.abs(z.ahead.y) * forward + math.abs(z.right.y) * aside
+    local mines, entities = {}, {}
+    for _, mine in pairs(surface.find_entities_filtered{name = "thrown-land-mine", force = force, area = {{middle.x - x, middle.y - y}, {middle.x + x, middle.y + y}}}) do
+        local position = mine.position
+        if z.contains(position) then mines[#mines + 1], entities[#entities + 1] = position, mine end
     end
-    return mines
+    return mines, entities
 end
 
 local function free_spot(z, surface, force, mines)
@@ -52,8 +61,34 @@ local function free_spot(z, surface, force, mines)
     end
 end
 
-local function set_status(turret, key, count)
-    turret.custom_status = key and {diode = defines.entity_status_diode[key == "mine-turret-full" and "green" or "yellow"], label = {"entity-status." .. key, count}} or nil
+local function set_status(data, key, count)
+    if data.status == key and data.count == count then return end
+    data.status, data.count = key, count
+    data.turret.custom_status = key and {diode = defines.entity_status_diode[key == "mine-turret-full" and "green" or "yellow"], label = {"entity-status." .. key, count}} or nil
+end
+
+-- storage.mines: by the registration number of a mine, the turrets that rest because of it, with the direction in which they count it
+local function watch(data, mines)
+    storage.mines = storage.mines or {}
+    local turret = data.turret
+    for _, mine in pairs(mines) do
+        local number = script.register_on_object_destroyed(mine)
+        storage.mines[number] = storage.mines[number] or {}
+        storage.mines[number][turret.unit_number] = turret.direction
+    end
+end
+
+function M.mine_gone(number)
+    local turrets = storage.mines and storage.mines[number]
+    if not turrets then return end
+    storage.mines[number] = nil
+    for id, direction in pairs(turrets) do
+        local data = storage.mine_turrets[id]
+        if data and data.full and data.turret.valid and data.turret.direction == direction then
+            set_status(data, "mine-turret-full", data.count - 1)
+            if data.count < data.refill_below then data.next = 0 end
+        end
+    end
 end
 
 local function drop_target(data)
@@ -61,42 +96,67 @@ local function drop_target(data)
     data.target = nil
 end
 
+-- Returns the ticks until the turret needs the script again
 local function work(data, tick)
     local turret = data.turret
     if data.target and (not data.target.valid or tick > data.until_tick) then
         data.last_shot = tick
         drop_target(data)
     end
-    if not turret.active or turret.frozen or turret.to_be_deconstructed() then return drop_target(data) end
-    if data.target then
-        data.target.is_military_target = tick >= data.wake_tick and tick < data.wake_tick + WAKING
-        if tick >= data.wake_tick + WAKING then data.wake_tick = tick + AWAKE end
-        if turret.shooting_target ~= data.target then turret.shooting_target = data.target end
-        return
+    if not turret.active or turret.frozen or turret.to_be_deconstructed() then
+        drop_target(data)
+        return PAUSE
     end
-    if data.last_shot and tick < data.last_shot + REST then return end
+    if data.target then
+        -- WAKING ticks visible, then AWAKE ticks not
+        local waking = tick >= data.wake_tick + WAKING + AWAKE
+        if waking then data.wake_tick = tick end
+        data.target.is_military_target = waking
+        if turret.shooting_target ~= data.target then turret.shooting_target = data.target end
+        return waking and WAKING or AWAKE
+    end
+    if data.last_shot and tick < data.last_shot + REST then return data.last_shot + REST - tick end
     local inventory = turret.get_inventory(defines.inventory.turret_ammo)
-    if not inventory or inventory.is_empty() or turret.energy < turret.prototype.energy_per_shot then return set_status(turret) end
+    if not inventory or inventory.is_empty() or turret.energy < turret.prototype.energy_per_shot then
+        set_status(data)
+        return PAUSE
+    end
 
     local z = zone(turret.position, turret.direction, turret.quality)
-    local mines = mines_in(z, turret.surface, turret.force)
+    local mines, entities = mines_in(z, turret.surface, turret.force)
     while data.flying[1] and data.flying[1].lands <= tick do table.remove(data.flying, 1) end
     for _, mine in pairs(data.flying) do mines[#mines + 1] = mine end
     if #mines >= math.floor(FULL * z.share) then data.full = true
     elseif #mines < math.floor(REFILL_BELOW * z.share) then data.full = false end
-    if data.full then return set_status(turret, "mine-turret-full", #mines) end
+    if data.full then
+        set_status(data, "mine-turret-full", #mines)
+        if #data.flying > 0 then return FLIGHT end
+        data.refill_below = math.floor(REFILL_BELOW * z.share)
+        watch(data, entities)
+        return about(300) -- the mines report when they are gone, this is only for the unforeseen
+    end
 
     local spot = free_spot(z, turret.surface, turret.force, mines)
-    if not spot then return set_status(turret, "mine-turret-no-room", #mines) end
-    set_status(turret)
+    if not spot then
+        set_status(data, "mine-turret-no-room", #mines)
+        return about(2)
+    end
+    set_status(data)
     data.target, data.until_tick = turret.surface.create_entity{name = "mine-turret-target", position = spot, force = "enemy"}, tick + PATIENCE
     data.wake_tick = tick
     data.target.is_military_target = true
     turret.shooting_target = data.target
+    return WAKING
 end
 
+-- flying: mines on their way, next: tick in which the turret needs the script again
 function M.built(turret)
-    storage.mine_turrets[turret.unit_number] = {turret = turret, flying = {}} -- flying: mines on their way
+    storage.mine_turrets[turret.unit_number] = {turret = turret, flying = {}, next = game.tick + 5 * math.random(0, 11)}
+end
+
+function M.rotated(turret)
+    local data = storage.mine_turrets[turret.unit_number]
+    if data then data.next = 0 end
 end
 
 function M.shot(shooter)
@@ -104,16 +164,19 @@ function M.shot(shooter)
     if not data or not data.target or not data.target.valid then return end
     table.insert(data.flying, {x = data.target.position.x, y = data.target.position.y, lands = game.tick + FLIGHT})
     data.last_shot = game.tick
+    data.next = data.last_shot + REST
     drop_target(data)
 end
 
--- Neighbours take turns, so that they see each other's mines
 function M.update(tick)
     for id, data in pairs(storage.mine_turrets) do
-        if not data.turret.valid then
-            drop_target(data)
-            storage.mine_turrets[id] = nil
-        elseif (tick / 5 + id) % 2 == 0 then work(data, tick) end
+        if not data.next or tick >= data.next then
+            if data.turret.valid then data.next = tick + work(data, tick)
+            else
+                drop_target(data)
+                storage.mine_turrets[id] = nil
+            end
+        end
     end
 end
 

@@ -4,15 +4,15 @@ Written on 2026-12-25 for version 1.0.3, the newest on the portal. Of the bugs B
 
 ## What there is
 
-`prototypes/` (casing, ammo, launcher, turrets, technology, sounds), `data-final-fixes.lua` (research for grenades also counts for encased ones), a migration, texts in English and Polish, a thumbnail. `control.lua` limits the robots of a drone turret and sends them to the enemies in its range. No own graphics yet.
+`prototypes/` (casing, ammo, launcher, turrets, technology, sounds), `data-final-fixes.lua` (research for grenades also counts for encased ones), a migration, texts in English and Polish, a thumbnail. `control.lua` limits the robots of a drone turret and sends them to the enemies in its range. Own graphics in `graphics/`, rendered with `dev/render`.
 
 | Thing | What it does |
 |---|---|
 | Sabot casing | Item from 1 iron plate and 2 copper cables; every encased ammo needs one |
 | 7 encased ammos | Grenade, cluster grenade, poison, slowdown; defender, distractor, destroyer |
 | Capsule launcher | Handheld gun, range 35, takes all encased ammo |
-| Projectile turret | Red gun turret, electric, range 5 to 25, a shot per second, grenades and capsules |
-| Drone turret | Black gun turret, electric, range 30, a shot every 1.5 s, combat robots |
+| Projectile turret | Electric, range 5 to 25, a shot per second, grenades and capsules |
+| Drone turret | Electric, range 30, a shot every 1.5 s, combat robots |
 | 3 technologies | Capsule launcher, then projectile turret, then drone turret |
 | 4 `drone-turret-capacity-...` technologies | 5 more robots per drone turret each, counted by the script |
 | 5 `encased-...` technologies | Encased ammo beyond the grenade, each after the launcher and the vanilla technology of its capsule |
@@ -30,10 +30,16 @@ What works (measured, base game and Space Age): all 7 ammos fire and have their 
 ## Plan
 
 1. **Rewrite:** done, the prototypes were compared before and after.
-2. **Clear bugs:** done. The icons of the casing and the ammo are still made from vanilla ones until step 4.
+2. **Clear bugs:** done.
 3. **Rules (B5 to B8):** done. Decided by the user: grenades hurt own things by default and a startup setting turns that off (B5); 10 robots per turret and technologies that raise the limit (B7). robots hunt enemies in the range of the turret and return when there are none (B8); the script makes the prey their owner, which they circle. Distractors cannot move. Turrets lead the target (B6).
-4. **Renders:** skill `turret-graphics`. Models of both turrets are in `dev/render`, their drafts work in the game and wait for the user's OK; the prototypes still use the tinted gun turret. One animated draft of the projectile turret first, then the drone turret, launcher, casing and ammo icons, technology pictures, remnants. This also closes B9 for good.
+4. **Renders:** skill `turret-graphics`. Final sheets of both turrets are in the mod, after the user approved the drafts, with a mask for the player's colour. The casing opens in flight, a few ticks after the shot and never quite the same way: the projectile's `created_effect` starts a delayed trigger. Projectiles are drawn 1 tile above their position, so `projectile_center` is the muzzle less 1 tile. The falling casing, wrecks, icons and technology pictures are drafts that wait for the user's OK, then a final render.
 5. **Tests:** Space Age with its quality levels and space platforms, the windows and sounds by the user in the game.
 6. **Release:** new thumbnail from a real screenshot (B10), description and pictures in `dev/portal`, version 1.1.0, skill `release-mod`. "(BETA)" and "WIP" go if the user agrees.
+7. **Mine turret, version 1.2.0:** a third turret, only after 1.1.0 is out. Asked for by the user:
+   - it faces one of 8 directions and throws encased land mines into a rectangle in front of it, some distance away;
+   - it keeps watch over the number of mines there and throws more when there are too few;
+   - mines it has thrown should leave no ghosts when they explode.
+
+   Ideas shown to the user, numbers only as examples, nothing tried in the game: a rectangle of 20 x 8 tiles, 15 tiles away; a script counts all mines of the player in it every few seconds, so neighbouring turrets share them; below 12 it refills to 20; a mine lands on a random free spot; the rectangle is shown when the turret is selected. The diagonal directions need their own counting and drawing. It needs its own model, technology and tests.
 
 One mod is enough: unlike the trains, the sheets of two turrets are a few MB, so a separate graphics mod is not needed.

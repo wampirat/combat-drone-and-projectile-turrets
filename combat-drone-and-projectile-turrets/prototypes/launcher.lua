@@ -1,5 +1,4 @@
 local sounds = require("prototypes.sounds")
-local source = data.raw["gun"]["rocket-launcher"]
 
 data:extend{
     {
@@ -8,7 +7,7 @@ data:extend{
         subgroup = "gun",
         order = "b[capsule-launcher]",
         stack_size = 5,
-        icons = {{icon = source.icon, icon_size = source.icon_size, tint = {r = 0.7, g = 0.7, b = 1.0, a = 1.0}}},
+        icon = "__combat-drone-and-projectile-turrets__/graphics/icons/capsule-launcher.png",
         attack_parameters = {
             type = "projectile",
             ammo_categories = {"projectile-turret-ammo", "drone-turret-ammo"},

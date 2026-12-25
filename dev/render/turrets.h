@@ -19,7 +19,7 @@ static void projectileBase(H& h, V p) {
   h.add((max(cylz(p, {0, 0, 35}, PIT + 1.5f, 2.6f, 0), -(r - PIT + 2.5f - 1.6f * cosf(an * 40)))) * .55f, METAL);
   // armour plates between the legs, with bolts
   V a = quarter(p); a.y = fabsf(a.y);
-  h.add(max(max(cylz(p, {0, 0, 18}, RING + 3.5f, 11, 1.5f), -cylz(p, {0, 0, 18}, RING - 1, 20, 0)), a.y - 17) * .9f, PAINT);
+  h.add(max(max(cylz(p, {0, 0, 18}, RING + 3.5f, 11, 1.5f), -cylz(p, {0, 0, 18}, RING - 1, 20, 0)), a.y - 17) * .9f, TEAM);
   for (float z : {11.f, 25.f}) h.add(caps(a, {RING + 2, 12.5f, z}, {RING + 4.6f, 13.2f, z}, 1.8f), METAL);
   // legs on the corners: beam, hydraulic ram, foot
   V d = diagonal(p), s{d.x, fabsf(d.y), d.z};
@@ -119,6 +119,7 @@ static void droneBase(H& h, V p) {
   h.add(beam(s, {52, 25, 2}, {44.5f, 25, 30}, 4, 2.6f, 1), IRON);
   h.add(caps(s, {51.5f, 25, 9}, {54.5f, 25, 9}, 1.7f), METAL);
   h.add(caps(s, {49, 25, 22}, {51.5f, 25, 22}, 1.7f), METAL);
+  h.add(beam(s, {52.5f, 35.5f, 6}, {47, 35.5f, 25}, 5, 1.8f, .8f), TEAM);
   // short feet on the corners, with a stripe in the colour of the player
   h.add(beam(e, {50, 0, 20}, {74, 0, 5}, 9, 4.5f, 1.5f), IRON);
   h.add(beam(e, {55, 0, 21.5f}, {67, 0, 14}, 5.5f, 3.4f, 1), TEAM);

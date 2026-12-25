@@ -1,5 +1,5 @@
 // Renders the turrets of the mod as Factorio draws them. See README.md.
-// Usage: render <projectile|drone> <base|raise|shoot> <out dir> <samples per axis> <threads> [every n-th direction]
+// Usage: render <projectile|drone|item> <base|raise|shoot|wreck, or the name of an item> <out dir> <samples per axis> <threads> [every n-th direction]
 // Writes for each frame raw files <mode>-<direction>-<frame>.rgba (picture), .mask (player colour) and .shadow (half size).
 // Units: 64 = one tile. World: x to the east, y to the south, z up. Head: u forward, v to its side, z up.
 #include <atomic>
@@ -63,7 +63,7 @@ static float cyly(V p, V c, float r, float l, float rd = 1) { return cylz({p.x, 
 static V spin(V p, float a) { float s = sinf(a), c = cosf(a); return {p.x, p.y * c - p.z * s, p.y * s + p.z * c}; }       // around u
 static const float PI = 3.14159265f, K = .70710678f;
 
-enum { NONE, IRON, PAINT, TEAM, METAL, DARK, BRASS, RUBBER, GLASS, GREEN, HOLE };
+enum { NONE, IRON, PAINT, TEAM, METAL, DARK, BRASS, RUBBER, GLASS, GREEN, HOLE, LOAD, FLUID };
 // d: distance, m: material, q: the point as the part sees it at rest, so that dirt moves with the part, of: 0 base, 1 head
 struct H {
   float d = 1e9f; int m = NONE; V q{0, 0, 0}; int of = 0; V cur{0, 0, 0}; int part = 0;
@@ -71,18 +71,28 @@ struct H {
 };
 struct Pose { float raise = 0, pitch = 0, recoil = 0, turn = 0; };  // raise: 0 up, 1 down in the base
 
-#include "turrets.h"
-
 struct Turret { const char* name; void (*base)(H&, V); void (*head)(H&, V, const Pose&); Pose (*raising)(float); Pose (*shooting)(int); int frames; V paint; };
+extern const Turret* T;
+#include "turrets.h"
+#include "items.h"
+
 static const Turret TURRETS[] = {
   {"projectile", projectileBase, projectileHead, projectileRaising, projectileShooting, 7, {.34f, .052f, .026f}},
   {"drone", droneBase, droneHead, droneRaising, droneShooting, 4, {.052f, .060f, .066f}},
 };
-static const Turret* T = TURRETS;
+const Turret* T = TURRETS;
 
-struct Shot { float s, c; Pose pose; bool head, base; };
+struct Shot { float s, c; Pose pose; bool head, base; const Item* item = nullptr; int frame = 0; bool wreck = false; };
 static H scene(const Shot& w, V p) {
   H h; h.cur = p;
+  if (w.item) { h.part = 1; w.item->f(h, p, w.frame); return h; }
+  if (w.wreck) {  // the base burst open, the head fallen over beside it
+    float seed = w.frame * 40.f; V q = p * .085f + V{seed, 3, 7};
+    T->base(h, p); h.d = max(h.d, (p.z - 9 - 25 * noise({q.x, q.y, seed})) * .6f);
+    H top; top.part = 0; float yaw = w.frame ? 2.5f : .6f; V m = turned(p - V{w.frame ? -12.f : 13.f, w.frame ? 14.f : 9.f, 27}, yaw, .25f, w.frame ? -1.15f : 1.2f) + V{0, 0, 70};
+    top.cur = m; T->head(top, m, w.pose); top.d = max(top.d, (4 - p.z + 8 * noise(q)) * .5f); if (top.d < h.d) h = top;
+    return h;
+  }
   if (w.base) T->base(h, p);
   if (w.head) { h.part = 1; V m{p.x * w.s - p.y * w.c, p.x * w.c + p.y * w.s, p.z}; h.cur = m; T->head(h, m, w.pose); }
   return h;
@@ -101,15 +111,17 @@ static float shadowRay(const Shot& w, V p, V l, float k, float tmax) {
 // Colour of one point of the screen, x and y from the middle of the turret; mask gets the player colour part
 static RGBA shade(const Shot& w, float sx, float sy, RGBA& mask) {
   mask = {0, 0, 0, 0};
+  const float bottom = w.item ? -90 : 0;
   V o{sx, sy / K + 140, 140}, d{0, -K, -K}, p = o; float t = 0; H h; bool hit = false;
   for (int i = 0; i < 200; i++) {
-    p = o + d * t; if (p.z < 0) break;
+    p = o + d * t; if (p.z < bottom) break;
     h = scene(w, p); if (h.d < .1f) { hit = true; break; }
     t += h.d * .85f;
   }
   if (!hit) {  // dirt and contact shadow around the base
-    if (w.head) return {0, 0, 0, 0};
-    V g{sx, sy / K, 0}; float e = max(0.f, scene(w, g).d);
+    if (w.head || w.item) return {0, 0, 0, 0};
+    V g{sx, sy / K, 0}; float e = max(0.f, scene(w, g).d) * (w.wreck ? 2 : 1);
+    if (w.wreck && hypotf(g.x, g.y) > 104) return {0, 0, 0, 0};
     return {.02f, .017f, .013f, cl(.85f * expf(-e / 5.5f) * (.55f + .9f * noise(g * .5f)) - .03f)};
   }
   if (w.head && !h.of) return {0, 0, 0, 0};  // hidden behind the base
@@ -127,15 +139,19 @@ static RGBA shade(const Shot& w, float sx, float sy, RGBA& mask) {
     case METAL: alb = mix({.17f, .16f, .15f}, {.36f, .34f, .31f}, fine); spec = .9f; gloss = 34; metal = .8f; bare = {.7f, .68f, .64f}; break;
     case BRASS: alb = mix({.50f, .29f, .08f}, {.30f, .16f, .045f}, grime); spec = .9f; metal = .8f; bare = {.70f, .46f, .18f}; break;
     case PAINT: alb = mix(T->paint, T->paint * .5f, grime); paint = true; break;
-    case TEAM: alb = mix({.60f, .27f, .03f}, {.38f, .16f, .02f}, grime); paint = true; break;
+    case TEAM: alb = mix({.17f, .15f, .13f}, {.09f, .08f, .07f}, grime); paint = true; break;  // bare metal, the colour is in the mask
     case GREEN: alb = mix({.10f, .15f, .06f}, {.05f, .08f, .03f}, grime); paint = true; break;
+    case LOAD: alb = mix(itemColour, itemColour * .55f, grime); spec = .5f; paint = true; break;
+    case FLUID: alb = mix(itemColour, itemColour * .6f, fine); spec = 1.4f; gloss = 50; bare = alb; break;
     case RUBBER: alb = {.022f, .021f, .020f}; spec = .15f; gloss = 9; bare = alb * 2; break;
     case GLASS: alb = {.03f, .09f, .12f}; spec = 1.6f; gloss = 60; bare = alb; break;
     default: alb = {.004f, .004f, .004f}; bare = alb; spec = 0;
   }
+  if (h.m == TEAM && w.item) alb = mix({.60f, .27f, .03f}, {.38f, .16f, .02f}, grime);
   float chip = sstep(.57f, .76f, edge * .55f + fine * .62f) * .85f;
   alb = mix(alb, bare, chip);
-  float rust = h.m == GLASS || h.m == HOLE || h.m == RUBBER ? 0 : sstep(.47f, .61f, fbm(m * .27f + V{30, 5, 9})) * (paint ? .78f : .6f);
+  float rust = h.m == GLASS || h.m == FLUID || h.m == HOLE || h.m == RUBBER ? 0 : sstep(.47f, .61f, fbm(m * .27f + V{30, 5, 9})) * (paint ? .78f : .6f);
+  if (w.item) rust *= .4f;  // cleaner, an icon is small
   alb = mix(alb, mix({.21f, .080f, .024f}, {.095f, .040f, .017f}, tiny), rust); spec *= 1 - rust * .7f;
   alb = alb * (((h.of ? .34f : .62f) + 1.05f * grime) * (.70f + .6f * tiny));
   alb = mix(alb, {.026f, .021f, .017f}, (1 - ao) * .75f);
@@ -147,9 +163,11 @@ static RGBA shade(const Shot& w, float sx, float sy, RGBA& mask) {
   V sc = metal > 0 ? mix({1, 1, 1}, alb * 2.4f, .4f) : V{1, 1, 1};
   V lit = alb * light + sc * (sp * spec * 1.5f + rim * .10f * ao);
   lit = lit * (h.of ? V{1.18f, 1.10f, 1.0f} : V{1.75f, 1.52f, 1.26f});  // the game shows sprites darker and greyer, most of all near the ground
+  if (h.m == FLUID) lit = lit + itemColour * .55f;
+  if (w.wreck) lit = lit * (.30f + .5f * grime);
   auto tone = [](float x) { x = x * (1 + x * .12f) / (1 + x * .62f); return powf(cl(x), 1 / 2.2f); };
   if (h.m == TEAM) {  // grey, the game multiplies it with the colour of the player
-    float g = tone((.42f * light.y * (.45f + .9f * grime) * (.75f + .5f * tiny) + sp * spec) * 1.25f);
+    float g = tone((.30f * light.y * (.45f + .9f * grime) * (.75f + .5f * tiny) + sp * spec) * 1.25f);
     mask = {g, g, g, cl(1 - chip - rust)};
   }
   return {tone(lit.x), tone(lit.y), tone(lit.z), 1};
@@ -168,15 +186,34 @@ static float ground(const Shot& w, float sx, float sy) {
 int main(int c, char** v) {
   if (c < 6) return 1;
   for (auto& t : TURRETS) if (!strcmp(t.name, v[1])) T = &t;
-  string mode = v[2], out = v[3]; int ss = atoi(v[4]), th = atoi(v[5]), step = c > 6 ? atoi(v[6]) : 1;
-  int dirs = mode == "base" ? 1 : mode == "raise" ? 4 : 64, frames = mode == "base" ? 1 : mode == "raise" ? 8 : T->frames;
+  string mode = v[2], out = v[3];
+  if (!strcmp(v[1], "item")) {  // one file with all frames below each other, 256 x 256 each
+    const Item* it = nullptr; for (auto& i : ITEMS) if (mode == i.name) it = &i;
+    if (!it) return 2;
+    itemColour = it->colour; itemKind = it->kind; if (it->kind < 0) T = TURRETS - 1 - it->kind;
+    const int N = 256, ss = atoi(v[4]); vector<unsigned char> b(N * N * 4 * it->frames); atomic<int> row{0}; vector<thread> pool;
+    for (int i = 0; i < atoi(v[5]); i++) pool.emplace_back([&] {
+      for (int y; (y = row++) < N * it->frames;) for (int x = 0; x < N; x++) {
+        Shot w{0, 1, {}, false, false, it, y / N}; RGBA s{0, 0, 0, 0}, q, m;
+        for (int n = 0; n < ss * ss; n++) {
+          float k = 3.2f * it->zoom; q = shade(w, (x + (n % ss + .5f) / ss - N / 2) / k, (y % N + (n / ss + .5f) / ss - N / 2) / k, m);
+          s.r += q.r * q.a; s.g += q.g * q.a; s.b += q.b * q.a; s.a += q.a;
+        }
+        if (s.a <= 0) continue;
+        unsigned char* o = &b[(y * N + x) * 4]; o[0] = 255 * cl(s.r / s.a); o[1] = 255 * cl(s.g / s.a); o[2] = 255 * cl(s.b / s.a); o[3] = 255 * s.a / (ss * ss);
+      }
+    });
+    for (auto& t : pool) t.join();
+    FILE* o = fopen((out + "/" + mode + ".rgba").c_str(), "wb"); fwrite(b.data(), 1, b.size(), o); fclose(o); return 0;
+  } int ss = atoi(v[4]), th = atoi(v[5]), step = c > 6 ? atoi(v[6]) : 1;
+  int dirs = mode == "base" || mode == "wreck" ? 1 : mode == "raise" ? 4 : 64, frames = mode == "base" ? 1 : mode == "wreck" ? 2 : mode == "raise" ? 8 : T->frames;
   if (mode != "shoot") step = 1;
   const int W = 224, HH = 224, ox = 112, oy = 152, SW = 144, SH = 104, sx0 = 56, sy0 = 56;  // the same in pack.py
   atomic<int> next{0}; vector<thread> pool;
   for (int i = 0; i < th; i++) pool.emplace_back([&] {
     for (int j; (j = next++) < dirs / step * frames;) {
       int dir = j / frames * step, f = j % frames; float a = 2 * PI * dir / dirs;
-      Shot w{sinf(a), cosf(a), mode == "raise" ? T->raising(f / (frames - 1.f)) : mode == "shoot" ? T->shooting(f) : Pose{}, mode != "base", true};
+      Shot w{sinf(a), cosf(a), mode == "raise" ? T->raising(f / (frames - 1.f)) : mode == "shoot" ? T->shooting(f) : Pose{}, mode != "base" && mode != "wreck", true}; w.wreck = mode == "wreck"; w.frame = w.wreck ? f : 0;
       vector<unsigned char> b(W * HH * 4), k(W * HH * 4), g(SW * SH);
       auto put = [&](vector<unsigned char>& t, int at, RGBA s, int n) {
         if (s.a <= 0) return;

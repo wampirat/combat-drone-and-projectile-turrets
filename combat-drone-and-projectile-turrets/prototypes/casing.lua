@@ -1,5 +1,10 @@
-local source = data.raw["ammo"]["firearm-magazine"]
-local icons = {{icon = source.icon, icon_size = source.icon_size, tint = {r = 1.0, g = 0.6, b = 0.2, a = 1.0}}}
+local icon = "__combat-drone-and-projectile-turrets__/graphics/icons/sabot-casing.png"
+
+local function half(changes)
+    local sheet = {filename = "__combat-drone-and-projectile-turrets__/graphics/particle/sabot-half.png", width = 40, height = 40, frame_count = 16, line_length = 8, variation_count = 1, scale = 0.5}
+    for key, value in pairs(changes) do sheet[key] = value end
+    return sheet
+end
 
 data:extend{
     {
@@ -8,7 +13,7 @@ data:extend{
         subgroup = "ammo",
         order = "a[sabot-casing]",
         stack_size = 100,
-        icons = icons
+        icon = icon
     },
     {
         type = "recipe",
@@ -20,6 +25,18 @@ data:extend{
         },
         results = {{type = "item", name = "sabot-casing", amount = 1}}
     },
-    {type = "ammo-category", name = "projectile-turret-ammo", icons = icons},
-    {type = "ammo-category", name = "drone-turret-ammo", icons = icons}
+    {type = "ammo-category", name = "projectile-turret-ammo", icon = icon},
+    {type = "ammo-category", name = "drone-turret-ammo", icon = icon},
+    {
+        -- Half of a casing that falls off behind the muzzle, see ammo.lua
+        type = "optimized-particle",
+        name = "sabot-half",
+        life_time = 60 * 6,
+        fade_away_duration = 60,
+        movement_modifier_when_on_ground = 0.2,
+        render_layer = "projectile",
+        render_layer_when_on_ground = "lower-object-above-shadow",
+        pictures = {sheet = half{}},
+        shadows = {sheet = half{tint = {0, 0, 0, 0.5}, shift = {0.05, 0.05}}}
+    }
 }

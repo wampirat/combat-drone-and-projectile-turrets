@@ -37,8 +37,8 @@ def load(path, ext):
 
 
 parts = []
-for mode in "base", "raise", "shoot":
-    for ext in "rgba", "mask", "shadow":
+for mode in "base", "raise", "shoot", "wreck":
+    for ext in ("rgba", "mask") if mode == "wreck" else ("rgba", "mask", "shadow"):
         files = sorted(glob.glob(os.path.join(frames, f"{mode}-*.{ext}")))
         images = [load(f, ext) for f in files]
         count = len({os.path.basename(f).split("-")[2] for f in files})

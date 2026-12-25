@@ -5,7 +5,7 @@ description: Make or change the graphics of Combat Drone And Projectile Turrets 
 
 # Turret and item graphics
 
-Everything is rendered from own models. Never copy the game's art into the mod. `dev/render/README.md` says what the renderer can do and what is missing.
+Everything is rendered from own models. Never copy the game's art into the mod. `dev/render/README.md` says how to use the renderer.
 
 ## Order of work
 
@@ -24,7 +24,7 @@ Check the fields in `doc-html\prototype-api.json` (`AmmoTurretPrototype`, `Turre
 - `folded_animation`, `preparing_animation`, `folding_animation`: 4 directions, raising in 5 frames;
 - `prepared_animation`, `attacking_animation`: 64 directions, 2 frames with recoil;
 - a shadow layer (`draw_as_shadow`) for each, and a mask with `apply_runtime_tint` for the player's colour;
-- `projectile_center` and `projectile_creation_distance` at the muzzle of the new barrel, or the shot starts beside it;
+- `projectile_center` and `projectile_creation_distance` at the muzzle, less 1 tile of height, because projectiles are drawn 1 tile above their position. Check the first tick of a shot in 8 directions;
 - corpse, water reflection, icon 64 x 64, technology picture 256 x 256.
 
 ## Settled values from the trains renderer

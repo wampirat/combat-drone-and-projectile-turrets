@@ -1,12 +1,15 @@
 # Renders
 
-`from-trains` is the renderer of the turning turret of the defense wagon in Mobile Factory Trains, by the same author. It is the starting point for the turrets of this mod and is not used by the mod yet. Checked here: it builds and draws the head. Needs `g++` and Python with Pillow.
+The renderer of the mod's graphics: a ray marcher for models made of signed distance functions. Needs `g++` and Python with Pillow.
 
     g++ -O3 -march=native -ffast-math -static -o render.exe render.cpp
-    render.exe defense-wagon <frames dir> <1 draft|3 final> <threads> <0,8,16,...|all> head
+    g++ -O3 -static -o quant.exe quant.cpp
+    render.exe <projectile|drone> <base|raise|shoot|wreck> <frames dir> <1 draft|3 final> <threads> [every nth direction]
+    render.exe item <name> <frames dir> <1|3> <threads>
+    python pack.py <frames dir> <mod>/graphics/entity/<turret> quant.exe
+    python pack_items.py <items dir> <mod>
 
-- `render.cpp`: camera, materials, light and shadow. `scenes.h`: the models; `turret` is the head that turns, `defense` has its round base. The other models are wagons and can go.
-- Mode `head` writes 64 directions over a full turn, `.rgba` 160 x 224 and `.shadow` 200 x 112 at half resolution. `lens` is a mask for a glow.
-- `pack_turret.py`: frames to sheets with a 256 colour palette (`quant.cpp`) and a Lua file with sizes and shifts.
-
-Still to be written for this mod: a base without a wagon, the raising animation (folded, preparing, folding), recoil, the player colour mask, the icon and the remnants. Put it in `dev/render` and then delete `from-trains`.
+- `render.cpp`: camera, materials, light and shadow. `turrets.h`: both turrets and their wrecks. `items.h`: icons, technology pictures and the falling half of a casing.
+- `pack.py` needs the base, raise, shoot and wreck frames of one turret in one folder. It writes sheets with a 256 colour palette (`quant.cpp`), masks, shadows and `sheets.lua` with sizes and shifts. `pack_items.py` does the same for the items.
+- All 64 directions of both turrets with 3 samples take many minutes, so run them in the background. Keep frames and programs outside the repository.
+- The game shows sprites darker and greyer than the raw picture, the renderer makes up for it. The part under the player's colour is bare metal in the main sheet.

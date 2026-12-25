@@ -6,6 +6,10 @@ Date: 2026-12-25
     - Explosives research improves encased grenades as much as thrown ones.
     - Projectile turrets lead running targets.
     - Robots of a combat drone turret hunt enemies in the range of the turret and return to it when there are none. A turret waits while 10 of its robots are in the field. Four new technologies raise this limit by 5 each.
+  Graphics:
+    - Both turrets have their own look, with the colour of the player, a raising animation, recoil and wrecks.
+    - The casing of encased ammo falls off in flight.
+    - New icons and technology pictures.
   Features:
     - Startup setting that makes encased grenades spare own buildings. By default they hurt them, as before.
   Bugfixes:

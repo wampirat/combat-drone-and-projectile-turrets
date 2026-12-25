@@ -139,10 +139,3 @@ add_turret{
         {type = "item", name = "flying-robot-frame", amount = 2}
     }
 }
-
--- The robots that a drone turret can have, for each quality. control.lua counts them.
-local most = {}
-for name, quality in pairs(data.raw["quality"]) do most[name] = tostring(10 + quality.level) end
-data.raw["ammo-turret"]["drone-turret"].custom_tooltip_fields = {
-    {name = {"description.drone-turret-robots"}, value = "10", quality_values = most}
-}

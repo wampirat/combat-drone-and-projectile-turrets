@@ -1,7 +1,7 @@
 -- Robots of a drone turret hunt enemies in the range of the turret and return to it when there are none.
 -- A turret waits when enough of its robots are alive.
--- The technologies are in prototypes/technology.lua, and prototypes/turrets.lua shows what quality adds.
-local MAX_ROBOTS, PER_TECHNOLOGY, TECHNOLOGIES, PER_QUALITY_LEVEL = 10, 5, 4, 1
+-- The technologies are in prototypes/technology.lua.
+local MAX_ROBOTS, PER_TECHNOLOGY, TECHNOLOGIES = 10, 5, 4
 
 -- storage.squads: for each turret with living robots, by its unit number: turret, robots, range, waiting
 local function init() storage.squads = storage.squads or {} end
@@ -11,7 +11,7 @@ script.on_configuration_changed(init)
 local function limit(turret)
     local level = 0
     for i = 1, TECHNOLOGIES do if turret.force.technologies["drone-turret-capacity-" .. i].researched then level = i end end
-    return MAX_ROBOTS + level * PER_TECHNOLOGY + turret.quality.level * PER_QUALITY_LEVEL
+    return MAX_ROBOTS + level * PER_TECHNOLOGY
 end
 
 local function remove_dead(squad)

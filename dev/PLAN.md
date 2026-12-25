@@ -1,6 +1,6 @@
 # State of the mod and plan
 
-Written on 2026-12-25 for version 1.0.3, the newest on the portal. Of the bugs B1 to B12 all but B10 are fixed in 1.1.0, see `changelog.txt`; the numbers are used by the tests while a bug is open. "Measured" means seen in Factorio 2.1.28 with `dev/test.ps1` or `dev/shoot.ps1`, the rest was read in the code.
+Written on 2026-12-25 for version 1.0.3, the newest on the portal. The bugs B1 to B12 are fixed in 1.1.0, see `changelog.txt`; the numbers are used by the tests while a bug is open. "Measured" means seen in Factorio 2.1.28 with `dev/test.ps1` or `dev/shoot.ps1`, the rest was read in the code.
 
 ## What there is
 
@@ -14,7 +14,7 @@ Written on 2026-12-25 for version 1.0.3, the newest on the portal. Of the bugs B
 | Projectile turret | Electric, range 5 to 25, a shot per second, grenades and capsules |
 | Drone turret | Electric, range 30, a shot every 1.5 s, combat robots |
 | 3 technologies | Capsule launcher, then projectile turret, then drone turret |
-| Quality (optional mod) | Works with and without Space Age: longer range and more damage come from the game, and a drone turret has 1 more robot per quality level (a proposal, the user has not confirmed it) |
+| Quality (optional mod) | Works with and without Space Age: better turrets reach farther and better ammo does more damage, as in the game. The limit of robots does not grow, decided by the user |
 | 4 `drone-turret-capacity-...` technologies | 5 more robots per drone turret each, counted by the script |
 | 5 `encased-...` technologies | Encased ammo beyond the grenade, each after the launcher and the vanilla technology of its capsule |
 
@@ -24,18 +24,16 @@ What works (measured, base game and Space Age): all 7 ammos fire and have their 
 
 ## Bugs
 
-| No. | Bug | Evidence |
-|---|---|---|
-| B10 | `thumbnail.png` is a 1024 x 1024 JPEG with a wrong ending and metadata of an image generator. The game's docs advise 144 x 144 | Checked |
+None known. B1 to B12 are fixed in 1.1.0.
 
 ## Plan
 
 1. **Rewrite:** done, the prototypes were compared before and after.
 2. **Clear bugs:** done.
 3. **Rules (B5 to B8):** done. Decided by the user: grenades hurt own things by default and a startup setting turns that off (B5); 10 robots per turret and technologies that raise the limit (B7). robots hunt enemies in the range of the turret and return when there are none (B8); the script makes the prey their owner, which they circle. Distractors cannot move. Turrets lead the target (B6).
-4. **Renders:** skill `turret-graphics`. Final sheets of both turrets are in the mod, after the user approved the drafts, with a mask for the player's colour. The casing is closed around the load from the muzzle on (frames of the projectile's animation) and opens after 7 ticks: `created_effect` starts a delayed trigger, and `control.lua` throws the halves forward, each a little differently. The particle effect of the game cannot do that, its random offset does not turn with the shot. Projectiles are drawn 1 tile above their position, so `projectile_center` is the muzzle less 1 tile. Wrecks, icons and technology pictures are approved and final. The casing is 0.27 tiles wide, so it fits the bores of 0.26 and 0.23, and its load is drawn at 55 %. The casing in flight waits for the user's OK.
+4. **Renders:** skill `turret-graphics`. Final sheets of both turrets are in the mod, after the user approved the drafts, with a mask for the player's colour. The casing is closed around the load from the muzzle on (frames of the projectile's animation) and opens after 7 ticks: `created_effect` starts a delayed trigger, and `control.lua` throws the halves forward, each a little differently. The particle effect of the game cannot do that, its random offset does not turn with the shot. Projectiles are drawn 1 tile above their position, so `projectile_center` is the muzzle less 1 tile. Wrecks, icons and technology pictures are approved and final. The casing is 0.27 tiles wide, so it fits the bores of 0.26 and 0.23, and its load is drawn at 55 %. The user approved the size of the casing.
 5. **Tests:** quality levels and space platforms are checked by `dev/test.ps1`: legendary turrets reach farther, encased grenades grow with quality, both turrets shoot asteroids. Destroyers do not hurt asteroids, which is the same for thrown ones. Left: windows and sounds, by the user in the game.
-6. **Release:** new thumbnail from a real screenshot (B10), description and pictures in `dev/portal`, version 1.1.0, skill `release-mod`. "(BETA)" and "WIP" go if the user agrees.
+6. **Release:** thumbnails, portal texts and pictures are ready in `dev/portal`. Left: the user tries the packages in the game and publishes the graphics mod 1.0.0, then the main mod 1.1.0. "(BETA)" and "WIP" go if the user agrees.
 7. **Mine turret, version 1.2.0:** a third turret, only after 1.1.0 is out. Asked for by the user:
    - it faces one of 8 directions and throws encased land mines into a rectangle in front of it, some distance away;
    - it keeps watch over the number of mines there and throws more when there are too few;

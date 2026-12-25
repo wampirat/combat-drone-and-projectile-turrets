@@ -11,7 +11,7 @@ Date: 2026-12-25
     - The casing of encased ammo falls off in flight.
     - New icons and technology pictures.
   Features:
-    - Support for the Quality mod, with or without Space Age: better combat drone turrets can have more robots in the field, 1 for each quality level, and hunt in their longer range.
+    - Support for the Quality mod, with or without Space Age: the robots of better combat drone turrets hunt in the longer range of their turret.
     - Startup setting that makes encased grenades spare own buildings. By default they hurt them, as before.
   Bugfixes:
     - The combat drone turret technology requires robotics, because the turret is built from flying robot frames.

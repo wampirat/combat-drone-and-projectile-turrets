@@ -258,6 +258,58 @@ end, function(c, x)
     if game.tick == 1800 then c.turret.insert{name = "land-mine-sabot", count = 40} end
 end)
 
+local function turn(entity, reverse) return remote.call("combat-drone-and-projectile-turrets", "rotate_mine_turret", entity, reverse) end
+
+case("mine turret turns to all 8 directions and back and stays the same", 60, function(x, c)
+    local t = mine_turret(x, 0, 17, false, "normal")
+    local lamp = put("small-lamp", x, 4)
+    local red = defines.wire_connector_id.circuit_red
+    t.get_wire_connector(red, true).connect_to(lamp.get_wire_connector(red, true))
+    t.get_or_create_control_behavior().read_ammo = true
+    t.health, t.kills = 123, 7
+    t.order_deconstruction("player")
+    surface.create_entity{name = "item-request-proxy", position = {x, 0}, force = "player", target = t,
+        modules = {{id = {name = "land-mine-sabot"}, items = {in_inventory = {{inventory = INV.turret_ammo, stack = 0, count = 5}}}}}}
+    c.seen, c.same = {}, {}
+    for i = 1, 16 do
+        t = turn(t, i > 8)
+        c.seen[i] = t.direction
+        c.same[i] = t.health == 123 and t.kills == 7 and ammo_left(t) == 17 and t.get_control_behavior().read_ammo and #t.get_wire_connector(red, true).connections == 1
+            and t.to_be_deconstructed() and surface.count_entities_filtered{name = "mine-turret", position = {x, 0}, radius = 5} == 1
+    end
+    c.requested = t.item_request_proxy and t.item_request_proxy.item_requests[1] and t.item_request_proxy.item_requests[1].count
+    c.items = surface.count_entities_filtered{type = "item-entity", position = {x, 0}, radius = 9}
+end, function(c)
+    local same = c.items == 0 and c.requested == 5
+    for i = 1, 16 do same = same and c.same[i] end
+    check(c.name, same and table.concat(c.seen, " ") == "2 4 6 8 10 12 14 0 14 12 10 8 6 4 2 0", table.concat(c.seen, " ") .. ", same " .. tostring(same) .. ", ammo requested " .. tostring(c.requested))
+end)
+
+case("ghost of a mine turret turns", 60, function(x, c)
+    c.ghost = surface.create_entity{name = "entity-ghost", inner_name = "mine-turret", position = {x, 0}, force = "player", direction = 0}
+    c.ghost = turn(c.ghost)
+end, function(c, x)
+    check(c.name, c.ghost and c.ghost.valid and c.ghost.direction == 2 and surface.count_entities_filtered{type = "entity-ghost", position = {x, 0}, radius = 5} == 1, c.ghost and c.ghost.direction)
+end)
+
+case("turned mine turret fills its new rectangle", 4100, function(x, c) c.turret = mine_turret(x, 0, 60) end, function(c, x)
+    check(c.name, c.before == 20 and #all_mines(x) - outside(x, 4) == 20 and #all_mines(x) == 40, c.before .. " mines before, " .. #all_mines(x) - outside(x, 4) .. " in the new one, " .. #all_mines(x) .. " in all")
+end, function(c, x)
+    if game.tick == 1700 then
+        c.before = #all_mines(x)
+        c.turret = turn(turn(c.turret))
+    end
+end)
+
+case("mine turret that is turned while it shoots loses no mines", 1500, function(x, c) c.turret = turret("mine-turret", x, "land-mine-sabot", 40, false, "researched", nil, 0) end, function(c, x)
+    local mines, foreign = all_mines(x), 0
+    for _, mine in pairs(mines) do if mine.force.name ~= "researched" then foreign = foreign + 1 end end
+    check(c.name, #mines > 5 and #mines + ammo_left(c.turret) == 40 and foreign == 0, #mines .. " mines, " .. foreign .. " of another force, " .. ammo_left(c.turret) .. " shots left")
+end, function(c)
+    if game.tick % 83 == 0 and game.tick < 1300 then c.turret = turn(c.turret) end
+    if game.tick == 1300 then c.turret.disabled_by_script = true end
+end)
+
 case("mine turret does not count mines laid by hand", 2000, function(x, c)
     c.turret, c.laid = mine_turret(x, 0, 40), 0
     for forward = 16, 22, 2 do for aside = -8, 8, 4 do if put("land-mine", x + aside, -forward) then c.laid = c.laid + 1 end end end
@@ -405,6 +457,8 @@ if script.active_mods["space-age"] then
             for i = 1, 4 do same = same and frozen[i] == not warm end
             check(c.name, same, frozen)
             check("Aquilo: the mine turret " .. (warm and "throws when heated" or "does not throw while frozen"), (ammo_left(c.turrets[4]) < 5) == warm, ammo_left(c.turrets[4]) .. " of 5 left")
+        end, function(c)
+            if game.tick == 600 then c.turrets[4] = turn(c.turrets[4]) end
         end)
     end
 end

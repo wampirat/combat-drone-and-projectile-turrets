@@ -44,6 +44,15 @@ end)
 
 script.on_event(defines.events.on_tick, function()
     script.on_event(defines.events.on_tick, nil)
+    -- One turret is turned by 45 degrees in each tick
+    if scene.turned then
+        local turrets, i = game.surfaces[2].find_entities_filtered{name = "mine-turret"}, 0
+        script.on_event(defines.events.on_tick, function(event)
+            if event.tick < 299 then return end
+            i = i % #turrets + 1
+            turrets[i] = remote.call("combat-drone-and-projectile-turrets", "rotate_mine_turret", turrets[i])
+        end)
+    end
     local turret = game.surfaces[2].find_entities_filtered{name = scene.turret, limit = 1}[1]
     if turret then log("PERF frozen " .. tostring(turret.frozen) .. " energy " .. turret.energy) end
 end)

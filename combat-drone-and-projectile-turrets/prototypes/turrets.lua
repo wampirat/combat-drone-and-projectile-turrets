@@ -229,3 +229,8 @@ data:extend{
         picture = util.empty_sprite()
     }
 }
+
+-- control.lua turns the turret with the keys that rotate things in the game
+for _, name in pairs{"rotate", "reverse-rotate"} do
+    data:extend{{type = "custom-input", name = "mine-turret-" .. name, key_sequence = "", linked_game_control = name, action = "lua"}}
+end

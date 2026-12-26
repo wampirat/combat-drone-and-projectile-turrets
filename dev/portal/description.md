@@ -1,3 +1,7 @@
+## Sabot Turrets (WIP)
+
+> **Developer Transparency Note:** This mod is an **experimental Work in Progress (WIP)** built as an exploration into AI-assisted game development. The codebase, structures, and configurations were generated using advanced AI tools under the close supervision and architecture design of a human software developer. Expect continuous iteration, balancing, and updates as we refine the experience!
+
 Grenades, capsules, combat robots and land mines are strong, but throwing them by hand does not scale. This mod puts them into **sabot casings** and fires them from three electric turrets and a handheld launcher.
 
 ## Turrets
@@ -30,6 +34,6 @@ All of them need power and take ammo from inserters.
 - The graphics are in a mod of their own, which the game downloads together with this one.
 - English and Polish.
 
-Code and graphics are made with the help of AI tools. The turrets are 3D models rendered for this mod, and the pictures here are real screenshots.
+The turrets are 3D models rendered for this mod, also made with the help of AI tools. The pictures here are real screenshots.
 
 Bugs and ideas are welcome in the discussion or on GitHub.

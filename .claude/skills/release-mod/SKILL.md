@@ -21,6 +21,6 @@ Only the user publishes, on mods.factorio.com. Claude prepares everything and gi
 7. **No personal data.** The user is shown as `wampir`. Look through the zip, the portal texts and the new commits: no real name, no private email address, no paths from the user's profile, no metadata in pictures. `git log --format='%an %ae %ce' origin/main..HEAD` shows only the GitHub noreply address. Report anything found before it goes out.
 8. **Portal page:** description, one-line summary and pictures in `dev/portal`. The text describes exactly the released version. Pictures are real screenshots; the user does not like an AI look. Pictures linked from GitHub need a fixed commit that is never rewritten: push first, then write the links.
 9. **Thumbnail:** a real PNG, 144 x 144, from a screenshot.
-10. **Give the user** the path of the zip and the order of clicks. After they say it is published, check step 1, and push the tag `v<version>`.
+10. **Give the user** the folder `publish` in the main folder of the project (not in git), as in Mobile Factory Trains: one numbered folder for each mod in the order of upload, with the zip, `opis.md` (description), `podsumowanie.txt` (summary) and `obrazki` (pictures). With it goes a guide in Polish as a document, step by step with links to the portal. After they say it is published, check step 1, and push the tag `v<version>`.
 
 Do not write to players or answer in the portal's discussion. Offer the user a draft instead.

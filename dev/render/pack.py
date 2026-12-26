@@ -1,4 +1,4 @@
-"""Packs the frames of render.cpp into sheets with a 256 colour palette, and writes sheets.lua for the prototypes.
+"""Packs the frames of render.cpp into sheets with a 256 colour palette, frost with fewer, and writes sheets.lua for the prototypes.
 Usage: python pack.py <frames dir> <mod dir>/graphics/entity/<turret> <quant.exe>"""
 import glob
 import os
@@ -10,20 +10,21 @@ from PIL import Image
 frames, out, quant = sys.argv[1:4]
 SIZE, ORIGIN = (224, 224), (112, 152)
 SHADOW_SIZE, SHADOW_ORIGIN = (144, 104), (56, 56)
+FROST_COLOURS = 32  # frost has hardly any colour, nobody sees the difference
 os.makedirs(out, exist_ok=True)
 
 
-def save(sheet, path):
+def save(sheet, path, colours):
     with tempfile.TemporaryDirectory() as tmp:
         raw, res = os.path.join(tmp, "in"), os.path.join(tmp, "out")
         with open(raw, "wb") as f:
             f.write(sheet.tobytes())
-        subprocess.run([os.path.abspath(quant), raw, res], check=True)
+        subprocess.run([os.path.abspath(quant), raw, res, str(colours)], check=True)
         with open(res, "rb") as f:
             palette, pixels = f.read(1024), f.read()
     im = Image.frombytes("P", sheet.size, pixels)
-    im.putpalette(b"".join(palette[i:i + 3] for i in range(0, 1024, 4)))
-    im.save(path, optimize=True, transparency=palette[3::4])
+    im.putpalette(b"".join(palette[i:i + 3] for i in range(0, colours * 4, 4)))
+    im.save(path, optimize=True, transparency=palette[3:colours * 4:4])
 
 
 def load(path, ext):
@@ -55,7 +56,7 @@ for mode in "base", "raise", "shoot", "wreck", "basefrost", "foldedfrost", "shoo
         for k, im in enumerate(images):
             sheet.paste(im.crop((x0, y0, x1, y1)), (k % line * w, k // line * h))
         name = mode + ("" if ext == "rgba" else "-" + ext)
-        save(sheet, os.path.join(out, name + ".png"))
+        save(sheet, os.path.join(out, name + ".png"), FROST_COLOURS if "frost" in mode else 256)
         sx, sy = ((x0 + x1) / 2 - origin[0]) * scale / 32, ((y0 + y1) / 2 - origin[1]) * scale / 32
         parts.append(f'["{name}"] = {{width = {w}, height = {h}, scale = {scale}, shift = {{{sx}, {sy}}}, line_length = {line}, '
                      f'frame_count = {count}, direction_count = {len(files) // count}}}')

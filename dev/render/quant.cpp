@@ -1,7 +1,8 @@
 // Reduces an RGBA image to 256 colours, alpha included, so the PNG is about a third of the size.
-// Usage: quant <raw rgba in> <out: 1024 bytes of palette, then one index per pixel>
+// Usage: quant <raw rgba in> <out: 1024 bytes of palette, then one index per pixel> [colours, 256 unless given]
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <thread>
 #include <unordered_map>
 #include <vector>
@@ -9,6 +10,7 @@ using namespace std;
 struct C { float v[4]; float w; };
 int main(int c, char** a) {
   if (c < 3) return 1;
+  const size_t colours = c > 3 ? atoi(a[3]) : 256;
   FILE* f = fopen(a[1], "rb"); if (!f) return 2;
   fseek(f, 0, SEEK_END); size_t n = ftell(f) / 4; rewind(f);
   vector<unsigned char> px(n * 4); if (fread(px.data(), 4, n, f) != n) return 3; fclose(f);
@@ -26,7 +28,7 @@ int main(int c, char** a) {
   vector<pair<int, int>> b{{0, (int)h.size()}};
   auto spread = [&](pair<int, int> r, int& ax) { float best = 0; ax = 0; for (int j = 0; j < 4; j++) { double s = 0, m = 0, w = 0; for (int i = r.first; i < r.second; i++) { s += h[i].v[j] * h[i].w; w += h[i].w; } m = s / w; s = 0; for (int i = r.first; i < r.second; i++) s += (h[i].v[j] - m) * (h[i].v[j] - m) * h[i].w; if (s > best) best = s, ax = j; } return best; };
   vector<C> hOrig = h; vector<float> sp; int ax; sp.push_back(spread(b[0], ax));
-  while (b.size() < 255) {
+  while (b.size() < colours - 1) {
     int k = max_element(sp.begin(), sp.end()) - sp.begin(); if (sp[k] <= 0) break;
     auto r = b[k]; spread(r, ax);
     sort(h.begin() + r.first, h.begin() + r.second, [&](const C& x, const C& y) { return x.v[ax] < y.v[ax]; });

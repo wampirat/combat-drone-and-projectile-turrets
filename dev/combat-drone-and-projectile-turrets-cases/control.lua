@@ -179,18 +179,22 @@ local function outside(x, direction, far)
     end
     return count
 end
+-- A field takes about 1400 ticks to fill, in one of 150 fields over 1700, because the turret waits when it finds no free spot by chance
 local function mine_turret(x, direction, count, unpowered, quality)
     return turret("mine-turret", x, "land-mine-sabot", count, unpowered, nil, quality, direction)
 end
 
-for _, direction in pairs{0, 2, 4, 10} do
-    case("mine turret fills its rectangle, direction " .. direction, 2000, function(x, c)
-        c.turret = mine_turret(x, direction, 40)
+-- The last one has all research for shooting speed
+for _, spot in pairs{{0}, {2}, {4}, {10}, {10, "fast"}} do
+    local direction, force = spot[1], spot[2]
+    local label = direction .. (force and ", at full speed" or "")
+    case("mine turret fills its rectangle, direction " .. label, force and 1600 or 2700, function(x, c)
+        c.turret = turret("mine-turret", x, "land-mine-sabot", 40, false, force, nil, direction)
         target(x + 3, 3) -- too near, and no reason to shoot
     end, function(c, x)
         check(c.name, #all_mines(x) == 20 and outside(x, direction) == 0 and ammo_left(c.turret) == 20,
             #all_mines(x) .. " mines, " .. outside(x, direction) .. " outside, " .. ammo_left(c.turret) .. " shots left, faces " .. c.turret.direction)
-        check("mine turret turns its barrel before each shot, direction " .. direction, c.shots >= 20 and c.worst < 3, c.shots .. " shots, " .. c.worst .. " degrees off at most")
+        check("mine turret turns its barrel before each shot, direction " .. label, c.shots >= 20 and c.worst < 3, c.shots .. " shots, " .. c.worst .. " degrees off at most")
     end, function(c, x)
         c.seen, c.flights, c.shots, c.worst = c.seen or {}, c.flights or {}, c.shots or 0, c.worst or 0
         for _, mine in pairs(surface.find_entities_filtered{name = "land-mine-sabot", type = "projectile", area = {{x - 70, -70}, {x + 70, 70}}}) do
@@ -213,13 +217,13 @@ for _, direction in pairs{0, 2, 4, 10} do
     end)
 end
 
-case("mine turret refills below 12 mines and not before", 3200, function(x, c) c.turret = mine_turret(x, 0, 60) end, function(c, x)
+case("mine turret refills below 12 mines and not before", 3900, function(x, c) c.turret = mine_turret(x, 0, 60) end, function(c, x)
     check(c.name, c.at_12 == 12 and c.woke and #all_mines(x) == 20, c.at_12 .. " after 300 ticks with 12, " .. (c.woke and "starts" or "does not start") .. " within a second, " .. #all_mines(x) .. " at last")
 end, function(c, x)
     local mines = all_mines(x)
-    if game.tick == 1700 then for i = 1, #mines - 12 do mines[i].destroy() end end
-    if game.tick == 2000 then c.at_12 = #mines; if mines[1] then mines[1].destroy() end end
-    if game.tick > 2000 and game.tick <= 2060 and surface.count_entities_filtered{name = "mine-turret-target", area = {{x - 70, -70}, {x + 70, 70}}} > 0 then c.woke = true end
+    if game.tick == 2400 then for i = 1, #mines - 12 do mines[i].destroy() end end
+    if game.tick == 2700 then c.at_12 = #mines; if mines[1] then mines[1].destroy() end end
+    if game.tick > 2700 and game.tick <= 2760 and surface.count_entities_filtered{name = "mine-turret-target", area = {{x - 70, -70}, {x + 70, 70}}} > 0 then c.woke = true end
 end)
 
 -- The field is full, then ammo or power runs out and the mines go one by one. With both back it is filled again, but not while 12 are left.
@@ -232,30 +236,31 @@ for what, stop in pairs{
         c.turret.energy = 0
     end
 } do
-    case("mine turret without " .. what .. " survives the loss of its field", 3900, function(x, c) c.turret = mine_turret(x, 0, 60) end, function(c, x)
+    case("mine turret without " .. what .. " survives the loss of its field", 5200, function(x, c) c.turret = mine_turret(x, 0, 60) end, function(c, x)
         local wanted = what == "ammo" and 20 or 0
-        check(c.name, c.full == 20 and c.none == 0 and #all_mines(x) == wanted, c.full .. " mines before, " .. c.none .. " after, " .. #all_mines(x) .. " at last")
+        check(c.name, c.full == 20 and c.none == 0 and #all_mines(x) == wanted, c.full .. " mines before, " .. c.none .. " after, " .. #all_mines(x) .. " at last, " .. ammo_left(c.turret) .. " shots left, 20 after " .. (c.refilled or "-") .. " ticks")
     end, function(c, x)
         local tick, mines = game.tick, all_mines(x)
-        if tick == 1700 then c.full = #mines; stop(c, x) end
-        if tick >= 1710 and tick < 1910 and tick % 10 == 0 and mines[1] then mines[1].destroy() end
-        if tick == 1950 then
+        if tick == 2400 then c.full = #mines; stop(c, x) end
+        if tick >= 2410 and tick < 2610 and tick % 10 == 0 and mines[1] then mines[1].destroy() end
+        if tick > 2650 and not c.refilled and #mines >= 20 then c.refilled = tick - 2650 end
+        if tick == 2650 then
             c.none = #mines
             if what == "ammo" then c.turret.insert{name = "land-mine-sabot", count = 40} end
         end
     end)
 end
 
-case("mine turret that gets ammo back with 12 mines left does not refill", 2400, function(x, c) c.turret = mine_turret(x, 0, 60) end, function(c, x)
+case("mine turret that gets ammo back with 12 mines left does not refill", 3100, function(x, c) c.turret = mine_turret(x, 0, 60) end, function(c, x)
     check(c.name, c.full == 20 and #all_mines(x) == 12, c.full .. " mines before, " .. #all_mines(x) .. " at last")
 end, function(c, x)
     local mines = all_mines(x)
-    if game.tick == 1700 then
+    if game.tick == 2400 then
         c.full = #mines
         c.turret.get_inventory(defines.inventory.turret_ammo).clear()
         for i = 1, #mines - 12 do mines[i].destroy() end
     end
-    if game.tick == 1800 then c.turret.insert{name = "land-mine-sabot", count = 40} end
+    if game.tick == 2500 then c.turret.insert{name = "land-mine-sabot", count = 40} end
 end)
 
 local function turn(entity, reverse) return remote.call("combat-drone-and-projectile-turrets", "rotate_mine_turret", entity, reverse) end
@@ -292,10 +297,10 @@ end, function(c, x)
     check(c.name, c.ghost and c.ghost.valid and c.ghost.direction == 2 and surface.count_entities_filtered{type = "entity-ghost", position = {x, 0}, radius = 5} == 1, c.ghost and c.ghost.direction)
 end)
 
-case("turned mine turret fills its new rectangle", 4100, function(x, c) c.turret = mine_turret(x, 0, 60) end, function(c, x)
+case("turned mine turret fills its new rectangle", 5200, function(x, c) c.turret = mine_turret(x, 0, 60) end, function(c, x)
     check(c.name, c.before == 20 and #all_mines(x) - outside(x, 4) == 20 and #all_mines(x) == 40, c.before .. " mines before, " .. #all_mines(x) - outside(x, 4) .. " in the new one, " .. #all_mines(x) .. " in all")
 end, function(c, x)
-    if game.tick == 1700 then
+    if game.tick == 2400 then
         c.before = #all_mines(x)
         c.turret = turn(turn(c.turret))
     end
@@ -463,6 +468,31 @@ if script.active_mods["space-age"] then
     end
 end
 
+-- The demonstrations of the Factoriopedia and the tips, each on a surface of its own that passes for the map of a simulation
+for _, name in ipairs{"capsule-launcher", "projectile-turret", "drone-turret", "mine-turret"} do
+    local ticks, events
+    case("demonstration of the " .. name .. " runs", 2000, function(_, c)
+        c.surface = game.create_surface("demo-" .. name, {width = 130, height = 90, default_enable_all_autoplace_controls = false})
+        c.surface.request_to_generate_chunks({0, 0}, 3); c.surface.force_generate_chunk_requests()
+        for _, e in pairs(c.surface.find_entities()) do e.destroy() end
+    end, function(c)
+        local killed = game.forces.player.get_kill_count_statistics(c.surface).input_counts["small-biter"] or 0
+        check(c.name, killed >= 8, killed .. " biters killed")
+    end, function(c)
+        if game.tick < 2 then return end
+        if not ticks then
+            ticks, events = {}, {}
+            local simulation = {}
+            local shown = setmetatable({simulation = simulation, surfaces = {c.surface}}, {__index = function(_, key) return game[key] end})
+            local env = setmetatable({game = shown, script = {on_nth_tick = function(n, f) ticks[n] = f end, on_event = function(_, f) events[1] = f end}}, {__index = _G})
+            assert(load(prototypes.mod_data["turret-cases-demos"].data[name], name, "t", env))()
+            assert(simulation.camera_position and simulation.camera_zoom)
+        end
+        for n, f in pairs(ticks) do if game.tick % n == 0 then f{tick = game.tick, nth_tick = n} end end
+        if events[1] then events[1]{tick = game.tick} end
+    end)
+end
+
 -- Rules that need no fight
 local function check_prototypes()
     local function ours(name) return MOD_RECIPE[name] or name:find("%-sabot$") ~= nil end
@@ -506,6 +536,10 @@ local function check_prototypes()
     for name in pairs(prototypes.recipe) do if ours(name) then check(name .. " is unlocked by a technology", unlocked[name] ~= nil) end end
 
     local force = game.forces["researched"]
+    for _, category in pairs{"projectile-turret-ammo", "drone-turret-ammo", "mine-turret-ammo"} do
+        local bonus = game.forces["fast"].get_gun_speed_modifier(category)
+        check("shooting speed research doubles the speed of " .. category, math.abs(bonus - 1) < 0.001, bonus)
+    end
     check("explosives research improves encased grenades", force.get_ammo_damage_modifier("projectile-turret-ammo") > 0,
         "thrown " .. force.get_ammo_damage_modifier("grenade") .. ", encased " .. force.get_ammo_damage_modifier("projectile-turret-ammo"))
     if script.active_mods["recycler"] then
@@ -521,6 +555,8 @@ script.on_init(function()
     local force = game.create_force("researched")
     force.technologies["drone-turret-capacity-1"].researched = true
     for name, tech in pairs(force.technologies) do if name:find("^stronger%-explosives") then tech.researched = true end end
+    local fast = game.create_force("fast")
+    for name, tech in pairs(fast.technologies) do if name:find("^weapon%-shooting%-speed") then tech.researched = true end end
     game.map_settings.enemy_expansion.enabled = false
     for i = 1, #cases do surface.request_to_generate_chunks({i * SPACING, 0}, 3) end
     surface.force_generate_chunk_requests()

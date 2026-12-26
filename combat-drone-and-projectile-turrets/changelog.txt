@@ -8,6 +8,7 @@ Date: 2026-12-25
   Balancing:
     - Encased cluster grenades, poison, slowdown, defender, distractor and destroyer capsules have technologies of their own, which need the capsule launcher. Saves that already had them keep them.
     - Explosives research improves encased grenades as much as thrown ones.
+    - Weapon shooting speed 3 to 6 also speed up the three turrets and the capsule launcher, by 10, 20, 30 and 40 %. With all of them they shoot twice as fast.
     - Projectile turrets lead running targets.
     - Robots of a combat drone turret hunt enemies in the range of the turret and return to it when there are none. A turret waits while 10 of its robots are in the field. Four new technologies raise this limit by 5 each.
   Graphics:
@@ -15,6 +16,7 @@ Date: 2026-12-25
     - The casing of encased ammo falls off in flight.
     - New icons and technology pictures.
   Features:
+    - Tips and tricks for encased ammo and each turret, and animated demonstrations in the Factoriopedia.
     - Support for the Quality mod, with or without Space Age: the robots of better combat drone turrets hunt in the longer range of their turret.
     - Optional support for Space Age: the turrets freeze on Aquilo like the turrets of the game, need the same heating and show frost.
     - Startup setting that makes encased grenades spare own buildings. By default they hurt them, as before.

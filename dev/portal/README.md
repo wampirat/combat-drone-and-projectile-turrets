@@ -2,7 +2,7 @@
 
 | | Main mod | Graphics mod |
 |---|---|---|
-| Title | Sabot Turrets | Sabot Turrets: Graphics |
+| Title | Sabot Turrets (BETA) | Sabot Turrets: Graphics |
 | Summary | Turrets that fire grenades, capsules, combat robots and land mines in sabot casings. | Graphics for Sabot Turrets. Does nothing on its own. |
 | Description | `description.md` | `description-graphics.md` |
 | Pictures | `fight.jpg`, `mines.jpg`, `casing.jpg`, `frost.jpg` | none |

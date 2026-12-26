@@ -55,3 +55,11 @@ for level = 1, 4 do
     technology.upgrade = true
     technology.effects = {{type = "nothing", effect_description = {"modifier-description.drone-turret-capacity", "5"}, icons = technology.icons}}
 end
+
+-- Research for shooting speed counts from the level at which it reaches rockets. With all levels everything shoots twice as fast.
+for level, modifier in pairs{[3] = 0.1, [4] = 0.2, [5] = 0.3, [6] = 0.4} do
+    local technology = data.raw["technology"]["weapon-shooting-speed-" .. level]
+    for _, category in ipairs{"projectile-turret-ammo", "drone-turret-ammo", "mine-turret-ammo"} do
+        if technology and technology.effects then table.insert(technology.effects, {type = "gun-speed", ammo_category = category, modifier = modifier}) end
+    end
+end

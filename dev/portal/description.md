@@ -18,6 +18,7 @@ All of them need power and take ammo from inserters.
 - The capsule launcher comes first, then the projectile turret, then the combat drone turret. The mine turret and encased land mines have technologies of their own.
 - Each stronger capsule has an encased version with its own technology.
 - Explosives research improves encased grenades as much as thrown ones.
+- Weapon shooting speed 3 to 6 speed up the turrets and the launcher, up to twice as fast.
 - A combat drone turret waits while 10 of its robots are in the field. Four technologies raise this limit by 5 each.
 
 ## Good to know

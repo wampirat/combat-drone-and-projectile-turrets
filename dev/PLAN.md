@@ -4,7 +4,7 @@ Written on 2026-12-25 for version 1.0.3, the newest on the portal. The bugs B1 t
 
 ## What there is
 
-`prototypes/` (casing, ammo, launcher, turrets, technology, sounds), `data-final-fixes.lua` (research for grenades also counts for encased ones), a migration, texts in English and Polish, a thumbnail. `control.lua` limits the robots of a drone turret, sends them to the enemies in its range and throws the halves of the casing. The pictures are in the mod `combat-drone-and-projectile-turrets-graphics`, rendered with `dev/render`.
+`prototypes/` (casing, ammo, launcher, turrets, technology, sounds), `data-final-fixes.lua` (research for grenades also counts for encased ones), `help.lua` (tips and the demonstrations of the Factoriopedia), a migration, texts in English and Polish, a thumbnail. `control.lua` limits the robots of a drone turret, sends them to the enemies in its range and throws the halves of the casing. The pictures are in the mod `combat-drone-and-projectile-turrets-graphics`, rendered with `dev/render`.
 
 | Thing | What it does |
 |---|---|
@@ -17,6 +17,7 @@ Written on 2026-12-25 for version 1.0.3, the newest on the portal. The bugs B1 t
 | Space Age (optional) | Works on platforms; on Aquilo the turrets freeze like gun turrets, with frost of their own |
 | Quality (optional mod) | Works with and without Space Age: better turrets reach farther and better ammo does more damage, as in the game. The limit of robots does not grow, decided by the user |
 | 4 `drone-turret-capacity-...` technologies | 5 more robots per drone turret each, counted by the script |
+| `weapon-shooting-speed-3` to `-6` of the game | Speed up all three turrets and the launcher by 10, 20, 30 and 40 %, so twice as fast with all. The recoil follows the shots by itself; `mine-turret.lua` shortens its pause. Asked for by the user |
 | 5 `encased-...` technologies | Encased ammo beyond the grenade, each after the launcher and the vanilla technology of its capsule |
 
 Repository: `wampirat/combat-drone-and-projectile-turrets` on GitHub, public. Portal: the mod of the same name, owner wampirat, titled "(BETA)", described as work in progress, 99 downloads on 2026-12-25, no pictures. Licence: MIT, wampirat, the same in both places.
@@ -44,7 +45,7 @@ None known. B1 to B12 are fixed in 1.1.0.
    - A turret that is still attacking shoots at a new target without turning to it. So the target goes away with the shot and the next one comes 30 ticks later (`REST`, longer than the cooldown of 20). That makes a shot in about 70 ticks. The attack lasts as long as its animation and the shot comes at its end, so the recoil is the `ending_attack_animation`.
    - The arc that the game shows while placing ends at the far corners of the rectangle; the exact rectangle is drawn while the turret or its ghost is selected.
    - Thrown mines are `thrown-land-mine`: no ghosts, not in blueprints. Their look differs from the mine of the game by the silhouette: a three-sided pyramid with orange corners, hard light and a shadow, chosen by the user. Two round drafts were turned down as too clean and too similar. A mine without room where it lands falls as an item.
-   - A placed turret cannot be turned, the same as the railgun turret of the game.
    - Freezing: the heating (50 kW) is copied from the gun turret, so the mod loads after Space Age. The game draws frost on the base; `frost.lua` draws it on the head, because the game has no turning frost.
+8. **Help in the game, in 1.1.0:** asked for by the user. `prototypes/help.lua` has one scene for the launcher and each turret, used in the Factoriopedia (smaller, because its window has only about 300 x 115 pixels) and in the tips. Errors in a simulation are hard to see: the tests run the code of the scenes on normal surfaces. Units near a player of `create_test_player` go for that player, so do not check scenes with one.
 
 The user wants two mods, logic and graphics, so that a fix of the logic does not make players download the pictures again. The graphics mod has its own version, starting at 1.0.0, and is published first.

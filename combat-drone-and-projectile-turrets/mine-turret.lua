@@ -10,7 +10,8 @@ local FLIGHT = 70 -- ticks that a mine needs at most to the far edge
 local PATIENCE = 300 -- ticks after which a target that was not shot at is given up
 local WAKING = 10 -- ticks
 local AWAKE = 90 -- ticks after which a turret that did not shoot is woken again
-local REST = 30 -- ticks from a shot to the next target. Must be longer than the cooldown, or the turret shoots without turning first
+local REST = 30 -- ticks from a shot to the next target, fewer with research for shooting speed, as the cooldown.
+-- Must be longer than that, or the turret shoots without turning first
 local PAUSE = 60 -- ticks until a turret without ammo or power, or a frozen one, is looked at again
 local LOOKS = 4 -- turrets that count their mines in one tick at most, the others wait for the next tick
 local SPACING = 2 -- tiles between mines
@@ -94,6 +95,8 @@ function M.mine_gone(number)
     end
 end
 
+local function rest(turret) return math.ceil(REST / (1 + turret.force.get_gun_speed_modifier("mine-turret-ammo"))) end
+
 local function drop_target(data)
     if data.target and data.target.valid then data.target.destroy() end
     data.target = nil
@@ -118,7 +121,8 @@ local function work(data, tick)
         if turret.shooting_target ~= data.target then turret.shooting_target = data.target end
         return waking and WAKING or AWAKE
     end
-    if data.last_shot and tick < data.last_shot + REST then return data.last_shot + REST - tick end
+    local ready = data.last_shot and data.last_shot + rest(turret)
+    if ready and tick < ready then return ready - tick end
     local inventory = turret.get_inventory(defines.inventory.turret_ammo)
     if not inventory or inventory.is_empty() or turret.energy < turret.prototype.energy_per_shot then
         set_status(data)
@@ -198,7 +202,7 @@ function M.shot(shooter)
     local spot = target and target.valid and target.position
     if spot then table.insert(data.flying, {x = spot.x, y = spot.y, lands = game.tick + FLIGHT}) end
     data.last_shot = game.tick
-    data.next = data.last_shot + REST
+    data.next = data.last_shot + rest(shooter)
     drop_target(data)
 end
 

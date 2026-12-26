@@ -183,14 +183,17 @@ local function mine_turret(x, direction, count, unpowered, quality)
     return turret("mine-turret", x, "land-mine-sabot", count, unpowered, nil, quality, direction)
 end
 
-for _, direction in pairs{0, 2, 4, 10} do
-    case("mine turret fills its rectangle, direction " .. direction, 2000, function(x, c)
-        c.turret = mine_turret(x, direction, 40)
+-- The last one has all research for shooting speed
+for _, spot in pairs{{0}, {2}, {4}, {10}, {10, "fast"}} do
+    local direction, force = spot[1], spot[2]
+    local label = direction .. (force and ", at full speed" or "")
+    case("mine turret fills its rectangle, direction " .. label, force and 1000 or 2000, function(x, c)
+        c.turret = turret("mine-turret", x, "land-mine-sabot", 40, false, force, nil, direction)
         target(x + 3, 3) -- too near, and no reason to shoot
     end, function(c, x)
         check(c.name, #all_mines(x) == 20 and outside(x, direction) == 0 and ammo_left(c.turret) == 20,
             #all_mines(x) .. " mines, " .. outside(x, direction) .. " outside, " .. ammo_left(c.turret) .. " shots left, faces " .. c.turret.direction)
-        check("mine turret turns its barrel before each shot, direction " .. direction, c.shots >= 20 and c.worst < 3, c.shots .. " shots, " .. c.worst .. " degrees off at most")
+        check("mine turret turns its barrel before each shot, direction " .. label, c.shots >= 20 and c.worst < 3, c.shots .. " shots, " .. c.worst .. " degrees off at most")
     end, function(c, x)
         c.seen, c.flights, c.shots, c.worst = c.seen or {}, c.flights or {}, c.shots or 0, c.worst or 0
         for _, mine in pairs(surface.find_entities_filtered{name = "land-mine-sabot", type = "projectile", area = {{x - 70, -70}, {x + 70, 70}}}) do
@@ -463,6 +466,31 @@ if script.active_mods["space-age"] then
     end
 end
 
+-- The demonstrations of the Factoriopedia and the tips, each on a surface of its own that passes for the map of a simulation
+for _, name in ipairs{"capsule-launcher", "projectile-turret", "drone-turret", "mine-turret"} do
+    local ticks, events
+    case("demonstration of the " .. name .. " runs", 2000, function(_, c)
+        c.surface = game.create_surface("demo-" .. name, {width = 130, height = 90, default_enable_all_autoplace_controls = false})
+        c.surface.request_to_generate_chunks({0, 0}, 3); c.surface.force_generate_chunk_requests()
+        for _, e in pairs(c.surface.find_entities()) do e.destroy() end
+    end, function(c)
+        local killed = game.forces.player.get_kill_count_statistics(c.surface).input_counts["small-biter"] or 0
+        check(c.name, killed >= 8, killed .. " biters killed")
+    end, function(c)
+        if game.tick < 2 then return end
+        if not ticks then
+            ticks, events = {}, {}
+            local simulation = {}
+            local shown = setmetatable({simulation = simulation, surfaces = {c.surface}}, {__index = function(_, key) return game[key] end})
+            local env = setmetatable({game = shown, script = {on_nth_tick = function(n, f) ticks[n] = f end, on_event = function(_, f) events[1] = f end}}, {__index = _G})
+            assert(load(prototypes.mod_data["turret-cases-demos"].data[name], name, "t", env))()
+            assert(simulation.camera_position and simulation.camera_zoom)
+        end
+        for n, f in pairs(ticks) do if game.tick % n == 0 then f{tick = game.tick, nth_tick = n} end end
+        if events[1] then events[1]{tick = game.tick} end
+    end)
+end
+
 -- Rules that need no fight
 local function check_prototypes()
     local function ours(name) return MOD_RECIPE[name] or name:find("%-sabot$") ~= nil end
@@ -506,6 +534,10 @@ local function check_prototypes()
     for name in pairs(prototypes.recipe) do if ours(name) then check(name .. " is unlocked by a technology", unlocked[name] ~= nil) end end
 
     local force = game.forces["researched"]
+    for _, category in pairs{"projectile-turret-ammo", "drone-turret-ammo", "mine-turret-ammo"} do
+        local bonus = game.forces["fast"].get_gun_speed_modifier(category)
+        check("shooting speed research doubles the speed of " .. category, math.abs(bonus - 1) < 0.001, bonus)
+    end
     check("explosives research improves encased grenades", force.get_ammo_damage_modifier("projectile-turret-ammo") > 0,
         "thrown " .. force.get_ammo_damage_modifier("grenade") .. ", encased " .. force.get_ammo_damage_modifier("projectile-turret-ammo"))
     if script.active_mods["recycler"] then
@@ -521,6 +553,8 @@ script.on_init(function()
     local force = game.create_force("researched")
     force.technologies["drone-turret-capacity-1"].researched = true
     for name, tech in pairs(force.technologies) do if name:find("^stronger%-explosives") then tech.researched = true end end
+    local fast = game.create_force("fast")
+    for name, tech in pairs(fast.technologies) do if name:find("^weapon%-shooting%-speed") then tech.researched = true end end
     game.map_settings.enemy_expansion.enabled = false
     for i = 1, #cases do surface.request_to_generate_chunks({i * SPACING, 0}, 3) end
     surface.force_generate_chunk_requests()
